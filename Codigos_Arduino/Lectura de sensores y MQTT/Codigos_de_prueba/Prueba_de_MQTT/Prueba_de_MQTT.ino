@@ -3,7 +3,7 @@
 #include "secrets.h"   // SSID_LOCAL, PASS_LOCAL, BROKER_IP
 
 WiFiClient clienteWiFi;// WiFiClient es la clase que abre una conexión TCP desde la placa hacia un servidor de la red (en este caso la laptop). 
-//Se usa después de WiFi.begin(), cuando la placa ya tiene IP. Sirve para usar servicios que funcionan sobre TCP como MQTT o HTTP, creamos un objeto para 
+//Se usa después de WiFi.begin(), cuando la placa ya tiene IP. Sirve para usar servicios que funcionan sobre TCP como MQTT o HTTP, creamos un objeto para heredar las funciones de la clase
 
 PubSubClient mqtt(clienteWiFi);// el objeto mqtt sabe armar y leer los paquetes MQTT, pero no sabe por dónde enviarlos, y por eso le pasamos el objeto clienteWiFi       
 
@@ -22,7 +22,7 @@ void setup() {
 
   mqtt.setServer(SERVIDOR_IP, 1883);// con esta funcion es le decimos que de este dispositivo o servidor queremos acceder a este pruerto donde esta el servicio MQTT, 
   //para decir a que dispositivo servidor se le pone la ip del dispositivo o servidor
-  mqtt.setKeepAlive(60);// si en 60s el cliente ya no responde, el broker lo da por caido o desconectado, de esta forma se entenera el broker que el cliente se desconecto, 
+  mqtt.setKeepAlive(60);// si en 60s el cliente ya no responde, el broker lo da por caido o desconectado, de esta forma se entenera el broker que el cliente se desconecto
 }
 
 void loop() {

@@ -14,7 +14,7 @@ void setup() {
 4. pedir una IP al DHCP 
   */
 
-  while (WiFi.status() != WL_CONNECTED) {// si es diferente de conectado, WiFi.status() nos dice en qué punto está la conexión con el router en ese momento
+  while (WiFi.status() != WL_CONNECTED) {//mientras sea diferente de conectado, WiFi.status() nos dice en qué punto está la conexión con el router en ese momento
     delay(500);
     Serial.print(".");
   }
