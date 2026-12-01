@@ -16,8 +16,9 @@ PubSubClient mqtt(clienteWiFi);// el objeto mqtt sabe armar y leer los paquetes 
 //variable global para guardar el ultimo valor del sensor de vibracion
 int valorAnteriorKY = 0;
 
-// variable global para guardar el ultimo valor del microfono
-int valorAnteriorMIC= 0;
+// variables globales para guardar los milisegundos en donde hubo ruido y guardar el estado del pin
+unsigned long ultimoRuido = 0;// para guardar el tiempo donde hubo ruido
+int estadoRuido = 0;// para guardar el estado
 
 // variable para guardar el tiempo de la ultima lectura
 unsigned long UltimoValorLeido = 0;  
@@ -108,17 +109,17 @@ if(millis() - UltimoValorLeido >= 50){ // si el tiempo actual menos el tiempo tr
 // ====== microfono ===============
   int valor = digitalRead(pin_MIC);
 
-  if (valor != valorAnteriorMIC) {   // si valor es diferente del ultimo valor guardado
-    valorAnteriorMIC = valor;        // actualizamos el valor anterior con el nuevo valor
-    if (valor == 1) {   // si el valor es 1
-      Serial.println("[LM393]: Ruido detectado: " + String(valor));
+    if (valor == 1 && estadoRuido == 0) {   // si el valor es 1 y estadoRuido es 0, quiere decir que hubo un cambio real de silencio a ruido 
+      ultimoRuido = millis();// cuando alla ruido guardamos el tiempo
+      estadoRuido = 1;// actualizamos el esatdo del pin
+      Serial.println("[LM393]: Ruido detectado: " + String(estadoRuido));
       String mensajeMic = "{\"ruido\":true}";
       mqtt.publish("nanoesp32/lm393", mensajeMic.c_str(), true);
     }
-    else {
-      Serial.println("[LM393]: Silencio: " + String(valor));
+    if (estadoRuido == 1 && millis() - ultimoRuido >= 1000){//si estadoRuido es 1 y si el tiempo actual menos el timpo del ultimo ruido es mayor o igual a 1000, quiere decir que ya paso 1 segundo sin ruido, entonces es silencio
+      estadoRuido = 0;// actualizamos el estado del pin
+      Serial.println("[LM393]: Silencio: " + String(estadoRuido));
       String mensajeMic = "{\"ruido\":false}";
       mqtt.publish("nanoesp32/lm393", mensajeMic.c_str(), true);
     }
-  }
 }
