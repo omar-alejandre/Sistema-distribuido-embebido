@@ -21,22 +21,6 @@ Todo funciona **sin internet**: las apps no usan CDNs ni servicios remotos.
 
 ---
 
-## Contenido
-
-1. [Arquitectura](#arquitectura)
-2. [Topics MQTT](#topics-mqtt)
-3. [Requisitos](#requisitos)
-4. [Configuración inicial](#configuración-inicial)
-5. [Cargar el firmware a cada placa](#cargar-el-firmware-a-cada-placa)
-6. [Arrancar el sistema](#arrancar-el-sistema)
-7. [Las tres apps](#las-tres-apps)
-8. [Decisiones de diseño](#decisiones-de-diseño)
-9. [Nota de seguridad](#nota-de-seguridad)
-10. [Problemas comunes](#problemas-comunes)
-11. [Estructura del repositorio](#estructura-del-repositorio)
-
----
-
 ## Arquitectura
 
 ```mermaid
