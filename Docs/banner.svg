@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" width="1280" height="640">
+  <defs>
+    <radialGradient id="fondo" cx="22%" cy="50%" r="85%">
+      <stop offset="0" stop-color="#14202a"/>
+      <stop offset="1" stop-color="#0b0f13"/>
+    </radialGradient>
+    <linearGradient id="linea" gradientUnits="userSpaceOnUse" x1="126" y1="118" x2="386" y2="343">
+      <stop offset="0" stop-color="#5bc0c0"/>
+      <stop offset="1" stop-color="#6ccf7f"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1280" height="640" fill="url(#fondo)"/>
+
+  <!-- Logo a la izquierda (centro en 330,320) -->
+  <g transform="translate(74,64)">
+    <circle cx="256" cy="268" r="92"  fill="none" stroke="#5bc0c0" stroke-opacity="0.35" stroke-width="3"/>
+    <circle cx="256" cy="268" r="140" fill="none" stroke="#5bc0c0" stroke-opacity="0.18" stroke-width="3"/>
+    <circle cx="256" cy="268" r="188" fill="none" stroke="#5bc0c0" stroke-opacity="0.08" stroke-width="3"/>
+    <g stroke="url(#linea)" stroke-width="9" stroke-linecap="round">
+      <line x1="256" y1="268" x2="256" y2="118"/>
+      <line x1="256" y1="268" x2="386" y2="343"/>
+      <line x1="256" y1="268" x2="126" y2="343"/>
+    </g>
+    <g fill="#0b0f13" stroke="#5bc0c0" stroke-width="9">
+      <circle cx="256" cy="118" r="30"/>
+      <circle cx="386" cy="343" r="30"/>
+      <circle cx="126" cy="343" r="30"/>
+    </g>
+    <g fill="#5bc0c0">
+      <circle cx="256" cy="118" r="10"/>
+      <circle cx="386" cy="343" r="10"/>
+      <circle cx="126" cy="343" r="10"/>
+    </g>
+    <circle cx="256" cy="268" r="46" fill="#6ccf7f" fill-opacity="0.18"/>
+    <circle cx="256" cy="268" r="30" fill="#6ccf7f"/>
+    <circle cx="256" cy="268" r="12" fill="#0b0f13"/>
+  </g>
+
+  <!-- Texto -->
+  <text x="620" y="300" font-family="Inter, Roboto, DejaVu Sans, sans-serif" font-weight="700" font-size="74" fill="#e6edf3">Red de sensores</text>
+  <text x="623" y="360" font-family="Inter, Roboto, DejaVu Sans, sans-serif" font-size="32" fill="#8b98a5">Sistema distribuido embebido</text>
+  <rect x="623" y="392" width="120" height="5" rx="2.5" fill="url(#linea)"/>
+  <text x="623" y="446" font-family="DejaVu Sans Mono, monospace" font-size="21" fill="#5bc0c0">ESP32-C6 · UNO R4 WiFi · Nano ESP32 · MQTT</text>
+</svg>
