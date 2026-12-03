@@ -1,0 +1,54 @@
+{
+  "name": "sensores-escritorio",
+  "version": "1.0.0",
+  "description": "App de escritorio (Electron) que muestra el dashboard de la red de sensores",
+  "author": "Sistemas Distribuidos ITSU",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --linux AppImage --x64"
+  },
+  "build": {
+    "appId": "itsu.sistemas-distribuidos.sensores-escritorio",
+    "productName": "Red de sensores",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "package.json",
+      "build/icon.png"
+    ],
+    "extraResources": [
+      {
+        "from": "../Pagina_web",
+        "to": "Pagina_web",
+        "filter": [
+          "index.html",
+          "estilo.css",
+          "app.js",
+          "mqtt.min.js",
+          "logo.svg"
+        ]
+      }
+    ],
+    "linux": {
+      "target": "AppImage",
+      "category": "Utility",
+      "artifactName": "red-de-sensores-${version}-${arch}.AppImage",
+      "icon": "build/icon.png"
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0"
+  },
+  "dependencies": {
+    "mqtt": "^5.17.0"
+  },
+  "allowScripts": {
+    "electron-winstaller": false
+  }
+}
