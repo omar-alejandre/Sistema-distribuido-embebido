@@ -1,1 +1,10 @@
 secrets.h
+.env
+Bases_de_datos/postgrest.conf
+node_modules/
+dist/
+
+# Android Studio y Gradle (en cualquier carpeta)
+.idea/
+.gradle/
+.kotlin/
