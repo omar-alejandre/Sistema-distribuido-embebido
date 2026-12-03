@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Reglas de red de la app.
+     Por defecto se prohibe el trafico HTTP sin cifrar (cleartext) para todos los
+     servidores. La unica excepcion es la laptop del broker (10.42.0.1), donde
+     PostgREST sirve el historial por http://10.42.0.1:3000.
+     Nota: MQTT (puerto 1883) no pasa por estas reglas; solo aplican a HTTP. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">10.42.0.1</domain>
+    </domain-config>
+</network-security-config>

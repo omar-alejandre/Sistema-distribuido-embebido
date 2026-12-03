@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Una tarjeta del cluster de Presencia (PIR, radar, vibracion o microfono).
+     Se usa 4 veces con <include> en activity_main.xml. MainActivity le pone el
+     titulo y el topic, y oculta las partes que esa tarjeta no usa:
+       - detalle:    todas menos el radar
+       - radarExtra: solo el radar (pastillas UART / Pin OUT y tabla)
+       - crudo:      solo vibracion y microfono (Nano ESP32) -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    style="@style/Tarjeta">
+
+    <TextView
+        android:id="@+id/titulo"
+        style="@style/TituloTarjeta" />
+
+    <!-- .estado-presencia: "Detectado" / "Libre" / "Sin datos" -->
+    <TextView
+        android:id="@+id/valor"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:layout_marginBottom="4dp"
+        android:text="Sin datos"
+        android:textColor="@color/suave"
+        android:textSize="24sp"
+        android:textStyle="bold" />
+
+    <!-- .detalle-presencia: linea pequeña con datos extra -->
+    <TextView
+        android:id="@+id/detalle"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="10dp"
+        android:textColor="@color/suave"
+        android:textSize="13sp" />
+
+    <!-- Solo radar: dos indicadores y tabla de distancia, energia y tipo -->
+    <LinearLayout
+        android:id="@+id/radarExtra"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/radarUart"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="@drawable/chip"
+            android:paddingHorizontal="10dp"
+            android:paddingVertical="3dp"
+            android:text="UART: —"
+            android:textColor="@color/suave"
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/radarPin"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:layout_marginBottom="8dp"
+            android:background="@drawable/chip"
+            android:paddingHorizontal="10dp"
+            android:paddingVertical="3dp"
+            android:text="Pin OUT: —"
+            android:textColor="@color/suave"
+            android:textSize="12sp" />
+
+        <!-- .datos-radar: nombre (gris) | valor -->
+        <TableLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="10dp"
+            android:shrinkColumns="1">
+
+            <TableRow>
+                <TextView
+                    android:paddingEnd="10dp"
+                    android:text="Distancia"
+                    android:textColor="@color/suave"
+                    android:textSize="13sp" />
+
+                <TextView
+                    android:id="@+id/radarDistancia"
+                    android:text="—"
+                    android:textColor="@color/suave"
+                    android:textSize="13sp" />
+            </TableRow>
+
+            <TableRow>
+                <TextView
+                    android:paddingEnd="10dp"
+                    android:text="Energía"
+                    android:textColor="@color/suave"
+                    android:textSize="13sp" />
+
+                <TextView
+                    android:id="@+id/radarEnergia"
+                    android:text="—"
+                    android:textColor="@color/suave"
+                    android:textSize="13sp" />
+            </TableRow>
+
+            <TableRow>
+                <TextView
+                    android:paddingEnd="10dp"
+                    android:text="Tipo"
+                    android:textColor="@color/suave"
+                    android:textSize="13sp" />
+
+                <TextView
+                    android:id="@+id/radarTipo"
+                    android:text="—"
+                    android:textColor="@color/suave"
+                    android:textSize="13sp" />
+            </TableRow>
+        </TableLayout>
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/topic"
+        style="@style/Topic" />
+
+    <!-- .crudo: valor crudo que llego, ej. "ruido: true" (monoespaciado) -->
+    <TextView
+        android:id="@+id/crudo"
+        style="@style/Pie"
+        android:layout_marginTop="6dp"
+        android:fontFamily="monospace"
+        android:visibility="gone" />
+
+    <!-- .pie: hora de la ultima actualizacion -->
+    <TextView
+        android:id="@+id/hora"
+        style="@style/Pie"
+        android:layout_marginTop="6dp" />
+</LinearLayout>

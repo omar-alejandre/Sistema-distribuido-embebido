@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Estilos que se repiten en los layouts. Cada uno equivale a una clase de estilo.css. -->
+<resources>
+    <!-- .tarjeta: fondo, borde redondeado y relleno -->
+    <style name="Tarjeta">
+        <item name="android:background">@drawable/tarjeta</item>
+        <item name="android:padding">16dp</item>
+        <item name="android:orientation">vertical</item>
+    </style>
+
+    <!-- .tarjeta h3: titulo pequeño y gris de cada tarjeta -->
+    <style name="TituloTarjeta">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginBottom">8dp</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:textColor">@color/suave</item>
+    </style>
+
+    <!-- .titulo-fila: titulo de una seccion ("Cluster de Presencia") -->
+    <style name="TituloFila">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">8dp</item>
+        <item name="android:layout_marginBottom">8dp</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/suave</item>
+    </style>
+
+    <!-- .grande: valor grande (empieza gris porque las tarjetas empiezan sin datos) -->
+    <style name="ValorGrande">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:text">--</item>
+        <item name="android:textSize">40sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/suave</item>
+    </style>
+
+    <!-- .unidad: "°C", "%", "hPa" junto al valor grande -->
+    <style name="Unidad">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginStart">4dp</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:textColor">@color/suave</item>
+    </style>
+
+    <!-- .topic: topic MQTT en letra monoespaciada -->
+    <style name="Topic">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:fontFamily">monospace</item>
+        <item name="android:textSize">11sp</item>
+        <item name="android:textColor">@color/suave</item>
+    </style>
+
+    <!-- .aviso-sin-datos: "Sin datos" (solo visible mientras la tarjeta esta gris) -->
+    <style name="AvisoSinDatos">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:text">Sin datos</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:textColor">@color/suave</item>
+    </style>
+
+    <!-- .extras: lineas pequeñas debajo del valor grande -->
+    <style name="Extra">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:textColor">@color/suave</item>
+    </style>
+
+    <!-- .pie: texto muy pequeño al final de una tarjeta -->
+    <style name="Pie">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:textColor">@color/suave</item>
+    </style>
+</resources>

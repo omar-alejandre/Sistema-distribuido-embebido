@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mismos colores que las variables de Pagina_web/estilo.css (:root) -->
+<resources>
+    <color name="fondo">#0B0F13</color>      <!-- variable fondo -->
+    <color name="tarjeta">#131A20</color>    <!-- variable tarjeta -->
+    <color name="borde">#1F2A33</color>      <!-- variable borde -->
+    <color name="texto">#E8EDF1</color>      <!-- variable texto -->
+    <color name="suave">#8A96A1</color>      <!-- variable suave: textos secundarios y gris "sin datos" -->
+    <color name="cian">#22C1C3</color>       <!-- variable cian: detectado, botones activos -->
+    <color name="verde">#2ECC71</color>      <!-- variable verde: en linea, confianza ALTA -->
+    <color name="rojo">#FF7B72</color>       <!-- variable rojo: caido, confianza NULA -->
+    <color name="ambar">#F0B542</color>      <!-- variable ambar: reconectando, confianza MEDIA -->
+
+    <!-- colores sueltos que tambien usa estilo.css -->
+    <color name="gris_punto">#555555</color>         <!-- punto de estado sin datos -->
+    <color name="borde_nodo_caido">#5C2B2B</color>   <!-- .nodo.caido -->
+    <color name="dona_fondo">#1D2A33</color>         <!-- .dona-fondo -->
+    <color name="texto_rango_activo">#04282A</color> <!-- .rangos button.activo -->
+</resources>
