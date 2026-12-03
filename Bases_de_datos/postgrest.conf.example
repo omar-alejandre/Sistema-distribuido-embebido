@@ -1,0 +1,18 @@
+# Plantilla de la configuracion de PostgREST (API del historial).
+# Copia este archivo como postgrest.conf y pon la contrasena real de sensores_app:
+#   cp postgrest.conf.example postgrest.conf
+# postgrest.conf esta en .gitignore: nunca se sube al repositorio.
+
+# Conexion a PostgreSQL: usuario sensores_app, base sensores (ver schema.sql).
+# Si la contrasena tiene caracteres especiales (@ : / ? #), hay que escribirlos
+# codificados para URL (por ejemplo @ -> %40).
+db-uri = "postgres://sensores_app:<contrasena>@127.0.0.1:5432/sensores"
+
+# Esquema donde estan la tabla lecturas y la funcion historial()
+db-schemas = "public"
+
+# Rol con el que se atienden las peticiones sin autenticacion (solo lectura, ver api.sql)
+db-anon-role = "lector_web"
+
+# Puerto de la API: las apps usan http://10.42.0.1:3000
+server-port = 3000

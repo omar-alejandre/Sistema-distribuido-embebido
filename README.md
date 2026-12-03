@@ -1,2 +1,680 @@
-# Sistema-distribuido-embebido
-Red de sensores distribuidos con MQTT: nodos Arduino/ESP32 publican a un broker Mosquitto local
+<p align="center">
+  <img src="Docs/banner.png" alt="Red de sensores">
+</p>
+
+# Sistema distribuido embebido: red de sensores con MQTT
+
+Proyecto de la materia **Sistemas Distribuidos (ITSU)**. Tres placas (UNO R4 WiFi, Nano ESP32 y ESP32-C6) leen sensores y publican sus lecturas por **MQTT** a un broker **Mosquitto** que corre en una laptop. La laptop crea un **hotspot WiFi sin internet** y en esa red local el broker tiene la dirección **10.42.0.1**.
+
+Tres aplicaciones se suscriben al broker y muestran los datos en vivo:
+
+- **Página web**: MQTT por WebSocket, puerto 9001.
+- **App de escritorio** (Electron, AppImage para Linux): MQTT por TCP, puerto 1883.
+- **App Android** (Kotlin): MQTT por TCP, puerto 1883.
+
+Además, un script de Python guarda las lecturas de medición continua en **PostgreSQL**, y **PostgREST** las expone como API HTTP (puerto 3000) para las gráficas de historial (15D / 7D / 1D / 1H).
+
+Todo funciona **sin internet**: las apps no usan CDNs ni servicios remotos.
+
+---
+
+## Contenido
+
+1. [Arquitectura](#arquitectura)
+2. [Topics MQTT](#topics-mqtt)
+3. [Requisitos](#requisitos)
+4. [Configuración inicial](#configuración-inicial)
+5. [Cargar el firmware a cada placa](#cargar-el-firmware-a-cada-placa)
+6. [Arrancar el sistema](#arrancar-el-sistema)
+7. [Las tres apps](#las-tres-apps)
+8. [Decisiones de diseño](#decisiones-de-diseño)
+9. [Nota de seguridad](#nota-de-seguridad)
+10. [Problemas comunes](#problemas-comunes)
+11. [Estructura del repositorio](#estructura-del-repositorio)
+
+---
+
+## Arquitectura
+
+```mermaid
+flowchart LR
+    subgraph Nodos["Nodos (placas en el hotspot 10.42.0.x)"]
+        R4["UNO R4 WiFi<br/>PIR + radar LD2410"]
+        NANO["Nano ESP32<br/>vibración KY-002 + micrófono LM393"]
+        C6["ESP32-C6<br/>DHT11 + BMP180 + LDR"]
+    end
+
+    subgraph Laptop["Laptop (hotspot, 10.42.0.1)"]
+        BROKER["Mosquitto<br/>1883 MQTT · 9001 WebSocket"]
+        GUARDAR["guardar_lecturas.py"]
+        PG[("PostgreSQL<br/>base sensores")]
+        API["PostgREST<br/>:3000 /rpc/historial"]
+    end
+
+    subgraph Apps["Clientes"]
+        WEB["Página web<br/>(navegador)"]
+        ESC["App de escritorio<br/>(Electron / AppImage)"]
+        AND["App Android"]
+    end
+
+    R4 -- "MQTT 1883" --> BROKER
+    NANO -- "MQTT 1883" --> BROKER
+    C6 -- "MQTT 1883" --> BROKER
+
+    BROKER -- "suscripción" --> GUARDAR
+    GUARDAR -- "INSERT" --> PG
+    PG --> API
+
+    BROKER -- "WebSocket 9001" --> WEB
+    BROKER -- "TCP 1883" --> ESC
+    BROKER -- "TCP 1883" --> AND
+
+    API -- "HTTP 3000 (historial)" --> WEB
+    API -- "HTTP 3000 (historial)" --> ESC
+    API -- "HTTP 3000 (historial)" --> AND
+```
+
+Los **clusters** se definen en las apps, no en los topics:
+
+| Cluster | Sensores | Placa |
+|---|---|---|
+| **Presencia** | PIR y radar LD2410 | UNO R4 WiFi |
+| **Presencia** | Vibración (KY-002) y micrófono (LM393) | Nano ESP32 |
+| **Ambiente** | DHT11, BMP180 y LDR | ESP32-C6 |
+
+---
+
+## Topics MQTT
+
+Formato `placa/sensor`, en minúsculas. Todos los payloads son JSON.
+
+| Topic | Campos | Tipo y unidades | Retain |
+|---|---|---|---|
+| `esp32c6/ldr` | `luz` | entero, ADC crudo de 12 bits, 0–4095 (sin unidad) | no |
+| `esp32c6/dht11` | `temp`, `hum` | `temp` en °C; `hum` en % | no |
+| `esp32c6/bmp180` | `temp`, `presion` | `temp` en °C; `presion` en hPa | no |
+| `esp32c6/status` | `estado`, `ip` | `"online"` \| `"offline"`; `ip` `"10.42.0.x"` (puede faltar) | sí |
+| `unor4wifi/status` | `estado`, `ip` | igual que arriba | sí |
+| `nanoesp32/status` | `estado`, `ip` | igual que arriba | sí |
+| `unor4wifi/pir` | `movimiento`, `duracion` | booleano; `duracion` en segundos (1 decimal), solo cuando `movimiento` pasa a `false` | sí |
+| `unor4wifi/radar` | `presencia`, `pin`, `tipo`, `distancia`, `energia` | `presencia` (UART) y `pin` (salida OUT) booleanos; `tipo` = `"movimiento"` \| `"quieto"` \| `"ninguno"`; `distancia` en cm; `energia` 0–100 | no |
+| `nanoesp32/ky002` | `vibracion` | booleano | sí |
+| `nanoesp32/lm393` | `ruido` | booleano | sí |
+
+Ejemplos:
+
+```text
+esp32c6/ldr       {"luz": 2048}
+esp32c6/dht11     {"temp": 24.3, "hum": 51.0}
+esp32c6/bmp180    {"temp": 25.6, "presion": 1013.2}
+esp32c6/status    {"estado": "online", "ip": "10.42.0.x"}
+unor4wifi/pir     {"movimiento": true}   /   {"movimiento": false, "duracion": 3.4}
+unor4wifi/radar   {"presencia": true, "pin": true, "tipo": "movimiento", "distancia": 120, "energia": 65}
+nanoesp32/ky002   {"vibracion": true}
+nanoesp32/lm393   {"ruido": false}
+```
+
+Comportamiento de los nodos:
+
+- **status / LWT**: cada placa publica `"online"` (retenido) al conectarse y registra un mensaje de última voluntad `"offline"`. Si la placa deja de responder durante el keepalive (5 s), el broker publica ese `"offline"` por ella.
+- **PIR**: el sketch no publica durante el primer minuto después de encender la placa, mientras el sensor se estabiliza.
+- **Frecuencia de publicación**: DHT11 y BMP180 cada 2 s; LDR y radar cada 0.5 s; PIR, vibración y micrófono solo cuando cambian.
+
+---
+
+## Requisitos
+
+### Hardware
+
+| Placa | Sensores | Pines usados en el sketch |
+|---|---|---|
+| **Arduino UNO R4 WiFi** | PIR (sensor de movimiento), radar **HLK-LD2410** | PIR → pin 2 · salida OUT del radar → pin 3 · UART del radar → `Serial1` (pines 0/1) a 256000 baudios |
+| **Arduino Nano ESP32** | **KY-002** (vibración), **LM393** (micrófono, salida digital) | KY-002 → pin 2 · LM393 → pin 3 |
+| **ESP32-C6** | **DHT11** (temperatura/humedad), **BMP180** (presión/temperatura, I2C), **LDR** (luz, analógico) | I2C SDA → GPIO 6, SCL → GPIO 7 · DHT11 → GPIO 20 · LDR → GPIO 0 (ADC) |
+
+También hace falta:
+
+- Una **laptop con Linux** y tarjeta WiFi que pueda crear un hotspot (probado en Arch / CachyOS).
+- Cables USB para programar cada placa.
+- (Opcional) Un **celular Android 7.0 o superior** para la app móvil.
+
+### Software (en la laptop)
+
+Versiones con las que se desarrolló el proyecto:
+
+| Programa | Versión | Para qué |
+|---|---|---|
+| Mosquitto | 2.1.2 | broker MQTT |
+| PostgreSQL | 18.7 | base de datos del historial |
+| PostgREST | 16.6 | API HTTP del historial |
+| Python 3 + `psycopg` (v3), `paho-mqtt` (v2), `python-dotenv` | — | `guardar_lecturas.py` |
+| Node.js / npm | 26.13.1 / 12.2.3 | app de escritorio |
+| Arduino IDE 2 | 2.3.11 (Flatpak) | cargar el firmware |
+| Android Studio | — | compilar la app Android (opcional: el APK ya viene hecho) |
+| NetworkManager (`nmcli`) | — | crear el hotspot |
+
+Instalación en Arch / CachyOS:
+
+```bash
+sudo pacman -S mosquitto postgresql python python-psycopg python-paho-mqtt python-dotenv nodejs npm
+```
+
+- **PostgREST**: `iniciar_servicios.sh` lo busca en `~/herramientas/postgrest/postgrest`. El paquete de los repositorios de Arch es una versión vieja (10.x), así que se usa el binario oficial. Descarga de <https://github.com/PostgREST/postgrest/releases> el archivo para Linux x86-64; con la versión usada se llama `postgrest-v16.6-linux-static-x86-64.tar.xz` y solo contiene el ejecutable `postgrest`. Descomprímelo en esa carpeta:
+
+  ```bash
+  mkdir -p ~/herramientas/postgrest
+  tar -xJf ~/Descargas/postgrest-v16.6-linux-static-x86-64.tar.xz -C ~/herramientas/postgrest
+  ~/herramientas/postgrest/postgrest --version     # PostgREST 16.6
+  ```
+
+- **Arduino IDE 2** (se usó la 2.3.11): instalado como **Flatpak** desde Flathub.
+
+  ```bash
+  flatpak install flathub cc.arduino.IDE2
+  flatpak run cc.arduino.IDE2
+  ```
+
+  Para subir el firmware por USB, tu usuario debe estar en el grupo `uucp` (el que tiene acceso a `/dev/ttyACM*` en Arch). Si `id -nG` no lo muestra: `sudo usermod -aG uucp $USER` y vuelve a iniciar sesión.
+
+- **Android Studio**: instalado desde el **`.tar.gz` oficial** de <https://developer.android.com/studio>, sin paquete del sistema. Se descomprime en una carpeta (en este equipo, `~/Descargas/android-studio`) y se abre con `bin/studio`. Desde el propio Android Studio se puede crear el acceso directo del menú (Tools → Create Desktop Entry). El SDK de Android queda en `~/Android/Sdk`.
+
+### Arduino IDE: placas y librerías
+
+En **Herramientas → Placa → Gestor de placas** instala:
+
+| Paquete de placas | Para |
+|---|---|
+| **Arduino UNO R4 Boards** (`arduino:renesas_uno`) | UNO R4 WiFi |
+| **Arduino ESP32 Boards** (`arduino:esp32`) | Nano ESP32 |
+| **esp32** de Espressif Systems (`esp32:esp32`, se usó la 4.0.0) | ESP32-C6 |
+
+Para el paquete de Espressif, primero agrega esta URL en **Archivo → Preferencias → URLs adicionales del gestor de placas**:
+
+```text
+https://espressif.github.io/arduino-esp32/package_esp32_index.json
+```
+
+En **Herramientas → Administrar bibliotecas** instala (versiones usadas):
+
+| Librería | Versión | La usa |
+|---|---|---|
+| PubSubClient (Nick O'Leary) | 2.8 | las 3 placas (cliente MQTT) |
+| DHT sensor library (Adafruit) | 1.4.7 | ESP32-C6 |
+| Adafruit Unified Sensor | 1.1.15 | ESP32-C6 |
+| Adafruit BMP085 Unified | 1.1.3 | ESP32-C6 (BMP180) |
+| ld2410 (Nick Reynolds) | 0.2.2 | UNO R4 WiFi |
+
+`WiFi.h`, `WiFiS3.h` y `Wire.h` vienen con los paquetes de placas.
+
+---
+
+## Configuración inicial
+
+Todos los comandos se ejecutan desde la raíz del repositorio, salvo que se indique otra carpeta.
+
+```bash
+git clone https://github.com/omar-alejandre/Sistema-distribuido-embebido.git
+cd Sistema-distribuido-embebido
+```
+
+### 1. Hotspot WiFi
+
+La laptop crea la red a la que se conectan las placas y el celular. NetworkManager, en modo hotspot ("compartida"), le asigna a la laptop la IP **10.42.0.1** y reparte `10.42.0.x` a los demás.
+
+```bash
+# averigua el nombre de tu tarjeta WiFi (por ejemplo wlan0)
+nmcli device status
+
+# crea el hotspot una sola vez (cambia los valores entre < >)
+nmcli device wifi hotspot ifname <tarjeta-wifi> con-name <nombre-del-hotspot> ssid <nombre-del-hotspot> password '<contraseña>'
+
+# las siguientes veces solo hay que encenderlo
+nmcli connection up <nombre-del-hotspot>
+
+# comprueba que la laptop tenga 10.42.0.1
+ip -4 addr show <tarjeta-wifi>
+```
+
+> Mientras el hotspot está encendido, esa tarjeta WiFi no puede conectarse a otra red, así que la laptop se queda sin internet. Por eso las dependencias (npm, librerías de Arduino, Gradle) se instalan **antes**.
+
+**Firewall:** si usas `ufw` (CachyOS lo trae activo), permite los puertos del proyecto en la interfaz del hotspot (verificar):
+
+```bash
+sudo ufw allow in on <tarjeta-wifi> to any port 1883,9001,3000 proto tcp
+```
+
+### 2. Mosquitto
+
+La configuración del broker ya está en `App y Mosquitto/mosquitto.conf`:
+
+```text
+listener 1883
+protocol mqtt
+
+listener 9001
+protocol websockets
+
+allow_anonymous true
+```
+
+No hay que editar nada. `iniciar_servicios.sh` arranca Mosquitto con ese archivo. **No** habilites el servicio `mosquitto` del sistema: ocuparía el puerto 1883 (ver [Problemas comunes](#problemas-comunes)).
+
+Para probarlo a mano:
+
+```bash
+cd "App y Mosquitto"
+mosquitto -c mosquitto.conf -v
+```
+
+### 3. PostgreSQL
+
+Inicializa el clúster y arranca el servicio (solo la primera vez en Arch):
+
+```bash
+sudo -iu postgres initdb -D /var/lib/postgres/data
+sudo systemctl enable --now postgresql
+```
+
+Crea el usuario de la aplicación con **tu propia contraseña** (no la guardes en el repo):
+
+```bash
+sudo -u postgres psql -c "CREATE USER sensores_app WITH PASSWORD '<contraseña>';"
+```
+
+Crea la base, la tabla y la API. Los archivos se pasan por la entrada estándar porque el usuario `postgres` normalmente no puede leer tu carpeta personal:
+
+```bash
+# base sensores + tabla lecturas (schema.sql hace \c sensores por su cuenta)
+sudo -u postgres psql < Bases_de_datos/schema.sql
+
+# rol lector_web + función historial() que usa PostgREST
+sudo -u postgres psql -d sensores < Bases_de_datos/api.sql
+```
+
+Comprueba:
+
+```bash
+psql -h 127.0.0.1 -U sensores_app -d sensores -c '\d lecturas'
+```
+
+### 4. `.env` para `guardar_lecturas.py`
+
+```bash
+cp Bases_de_datos/.env.example Bases_de_datos/.env
+```
+
+Edita `Bases_de_datos/.env` y pon la contraseña de `sensores_app`:
+
+```text
+DB_PASSWORD=<contraseña>
+```
+
+### 5. `postgrest.conf`
+
+```bash
+cp Bases_de_datos/postgrest.conf.example Bases_de_datos/postgrest.conf
+```
+
+Edita `Bases_de_datos/postgrest.conf` y cambia `<contrasena>` en `db-uri`. El resto ya coincide con `schema.sql` y `api.sql`:
+
+| Clave | Valor | Por qué |
+|---|---|---|
+| `db-uri` | `postgres://sensores_app:<contrasena>@127.0.0.1:5432/sensores` | PostgREST se conecta como `sensores_app` |
+| `db-schemas` | `public` | ahí están `lecturas` e `historial()` |
+| `db-anon-role` | `lector_web` | rol de solo lectura que crea `api.sql` |
+| `server-port` | `3000` | las apps usan `http://10.42.0.1:3000` |
+
+`.env` y `postgrest.conf` están en `.gitignore`.
+
+### 6. `secrets.h` de cada sketch
+
+Cada sketch que se conecta al WiFi lee sus credenciales de un `secrets.h` en su propia carpeta. Junto a cada uno hay un `secrets.example.h`:
+
+```bash
+cd "Codigos_Arduino/Lectura de sensores y MQTT"
+for d in ESP32C6_ambiente_MQTT NanoESP32_presencia_MQTT UnoR4WiFi_presencia_MQTT; do
+  cp "$d/secrets.example.h" "$d/secrets.h"
+done
+```
+
+Las tres son macros de texto (`#define` con el valor entre comillas). Edita cada `secrets.h` y cambia el nombre y la contraseña por los de tu hotspot:
+
+```cpp
+#define SSID_LOCAL "nombre-de-tu-red"
+#define PASS_LOCAL "contraseña-de-tu-red"
+#define SERVIDOR_IP "10.42.0.1"   // IP del broker (la laptop): no cambia
+```
+
+Los sketches de prueba también traen su `secrets.example.h`, con solo las macros que usa cada uno:
+
+- `Codigos_de_prueba/Prueba_de_MQTT`: `SSID_LOCAL`, `PASS_LOCAL` y `SERVIDOR_IP`.
+- `Codigos_de_prueba/Prueba_WiFi_IP`: `SSID_LOCAL` y `PASS_LOCAL`.
+- `Codigos_de_prueba/Prueba_WiFi_IP_R4`: `WIFI_SSID` y `WIFI_PASS`.
+
+`secrets.h` está en `.gitignore`.
+
+---
+
+## Cargar el firmware a cada placa
+
+Los sketches finales están en `Codigos_Arduino/Lectura de sensores y MQTT/`:
+
+| Sketch | Placa en el Arduino IDE | Client ID MQTT |
+|---|---|---|
+| `ESP32C6_ambiente_MQTT/ESP32C6_ambiente_MQTT.ino` | **ESP32C6 Dev Module** (paquete de Espressif) (verificar) | `esp32c6` |
+| `NanoESP32_presencia_MQTT/NanoESP32_presencia_MQTT.ino` | **Arduino Nano ESP32** | `nanoesp32` |
+| `UnoR4WiFi_presencia_MQTT/UnoR4WiFi_presencia_MQTT.ino` | **Arduino UNO R4 WiFi** | `unor4wifi` |
+
+Para cada placa:
+
+1. Conéctala por USB.
+2. Abre el `.ino` en el Arduino IDE (el `secrets.h` de la carpeta aparece como pestaña).
+3. Elige la placa y el puerto en **Herramientas**.
+4. Pulsa **Subir**.
+5. Abre el **Monitor serie a 9600 baudios**. Con el hotspot y el broker encendidos debe aparecer `Conectando a MQTT... conectado`, seguido de las lecturas.
+
+Si el broker todavía no está corriendo, la placa reintenta cada 2 s, así que el orden no es crítico.
+
+**Sketches auxiliares:**
+
+- `Codigos_Arduino/Lectura de sensores/`: lectura de cada sensor por separado y un `Codigo_integrado` por placa, sin WiFi ni MQTT. Sirven para revisar el cableado.
+- `Codigos_Arduino/Lectura de sensores y MQTT/Codigos_de_prueba/`:
+  - `Escanner_wifi`: lista las redes WiFi visibles.
+  - `Prueba_WiFi_IP` y `Prueba_WiFi_IP_R4`: se conectan al hotspot y muestran la IP.
+  - `Prueba_de_MQTT`: publica al broker de forma simple.
+
+---
+
+## Arrancar el sistema
+
+`iniciar_servicios.sh` arranca, en este orden:
+
+1. PostgreSQL (`systemctl start postgresql` si no está activo; **pide sudo**).
+2. Mosquitto con `App y Mosquitto/mosquitto.conf` (modo `-v`, se ven las conexiones).
+3. PostgREST con `Bases_de_datos/postgrest.conf`.
+4. `guardar_lecturas.py` (lee `Bases_de_datos/.env`).
+
+Con **Ctrl+C** detiene todo lo que lanzó.
+
+### Orden recomendado para encender todo
+
+1. **Hotspot**:
+
+   ```bash
+   nmcli connection up <nombre-del-hotspot>
+   ```
+
+   El script trae esta línea comentada (`# nmcli connection up ...`). Si quieres que la ejecute él, descoméntala y pon el nombre de tu conexión.
+
+2. **Servicios** (deja esta terminal abierta):
+
+   ```bash
+   ./iniciar_servicios.sh
+   ```
+
+3. **Placas**: enciéndelas (USB o fuente). Cada una se conecta al hotspot, después al broker, y publica `"online"`.
+   - El PIR empieza a publicar 1 minuto después de encender la UNO R4.
+
+4. **Apps**: abre la página web, la app de escritorio o la app Android (ver abajo).
+
+Prueba rápida sin placas, desde otra terminal:
+
+```bash
+mosquitto_sub -h 10.42.0.1 -t '#' -v
+mosquitto_pub -h 10.42.0.1 -t esp32c6/dht11 -m '{"temp":24.3,"hum":51}'
+mosquitto_pub -h 10.42.0.1 -t unor4wifi/radar -m '{"presencia":true,"pin":true,"tipo":"movimiento","distancia":120,"energia":65}'
+mosquitto_pub -h 10.42.0.1 -t nanoesp32/lm393 -r -m '{"ruido":true}'
+```
+
+Los mensajes con `-r` quedan **retenidos** y reemplazan el valor retenido de la placa.
+
+Para comprobar la API del historial:
+
+```bash
+curl 'http://10.42.0.1:3000/rpc/historial?p_topic=esp32c6/dht11&p_campo=temp&p_desde=2026-01-01T00:00:00Z&p_paso=1%20hour'
+```
+
+---
+
+## Las tres apps
+
+Las tres apps usan la misma lógica: tarjetas de **Ambiente** y del **cluster de Presencia**, gráfica LIVE (DHT11 vs BMP180), historial (15D / 7D / 1D / 1H), estado de cada nodo, **confianza del cluster de Presencia** y bitácora de eventos. Cada nodo aparece con el nombre de su placa.
+
+### Página web (`App y Mosquitto/Pagina_web/`)
+
+- Archivos: `index.html`, `estilo.css`, `app.js` y `mqtt.min.js` (mqtt.js guardado localmente, sin CDN).
+- Se conecta a `ws://10.42.0.1:9001` (WebSocket) y pide el historial a `http://10.42.0.1:3000`.
+- Para usarla, abre `App y Mosquitto/Pagina_web/index.html` en un navegador de la laptop (o de cualquier equipo conectado al hotspot que tenga una copia de la carpeta).
+- La pastilla de conexión dice **"WebSocket 9001"**.
+
+Las direcciones están al inicio de `app.js` (`BROKER_URL`, `API_URL`).
+
+### App de escritorio (`App y Mosquitto/App_escritorio/`)
+
+Es una app **Electron** que muestra la misma página, pero recibe MQTT por **TCP** (`mqtt://10.42.0.1:1883`) desde el proceso principal (`main.js`) y se la pasa a la página por IPC (`preload.js`). La pastilla dice **"TCP 1883"**.
+
+**Descargar ya compilada:** el AppImage se publica en [GitHub Releases](https://github.com/omar-alejandre/Sistema-distribuido-embebido/releases). No está en el repositorio.
+
+```bash
+chmod +x red-de-sensores-1.0.0-x86_64.AppImage
+./red-de-sensores-1.0.0-x86_64.AppImage
+```
+
+**Compilar desde el código** (con internet, una sola vez):
+
+```bash
+cd "App y Mosquitto/App_escritorio"
+npm install
+node node_modules/electron/install.js   # descarga ya el binario de Electron para usarlo sin internet
+```
+
+Ejecutar sin empaquetar (carga `../Pagina_web` directamente):
+
+```bash
+npm start
+```
+
+Generar el AppImage:
+
+```bash
+npm run dist
+# resultado: dist/red-de-sensores-1.0.0-x86_64.AppImage
+```
+
+El AppImage incluye `main.js`, `preload.js`, `package.json`, el icono, la librería `mqtt` y una copia de la página (`index.html`, `estilo.css`, `app.js`, `mqtt.min.js` y `logo.svg`). Para revisar qué se empaquetó:
+
+```bash
+./dist/red-de-sensores-1.0.0-x86_64.AppImage --appimage-extract
+npx asar list squashfs-root/resources/app.asar
+ls squashfs-root/resources/Pagina_web
+```
+
+Notas:
+
+- Si sale un error de **FUSE** (`libfuse.so.2`), ejecútalo sin montar:
+
+  ```bash
+  ./red-de-sensores-1.0.0-x86_64.AppImage --appimage-extract-and-run
+  ```
+
+  o instala FUSE 2 de forma permanente: `sudo pacman -S fuse2`.
+- El `clientId` MQTT es fijo (`app_escritorio`). Si abres **dos copias** a la vez, el broker las desconecta una a la otra.
+
+### App Android (`App y Mosquitto/App_movil/`)
+
+- **Proyecto:** `App y Mosquitto/App_movil/RedSensoresMovil/` (Kotlin + vistas XML, cliente MQTT HiveMQ por TCP 1883).
+- **APK listo:** `App y Mosquitto/App_movil/APK/red-de-sensores-1.0.apk` (versión 1.0, debug).
+
+**Instalar el APK:**
+
+1. Copia el APK al celular (cable USB, o `adb install red-de-sensores-1.0.apk` si tienes `adb`).
+2. Ábrelo desde el administrador de archivos. Android pedirá permitir **instalar apps de orígenes desconocidos** para esa app (el administrador de archivos o el navegador): actívalo y vuelve a abrir el APK. La ruta exacta del ajuste cambia según la marca y la versión de Android.
+3. Requiere **Android 7.0 (API 24)** o superior.
+
+**Conectar el celular al hotspot:**
+
+- Conéctalo a `<nombre-del-hotspot>`. Android mostrará **"Sin internet"** o **"Conectado, sin internet"**: es normal, porque el hotspot no tiene salida a internet.
+- Si Android pregunta si quieres mantener la conexión, elige **mantenerla** (o desactiva el cambio automático a datos móviles), para que no se salga solo de la red.
+- La app fija sus conexiones a la red WiFi, así que funciona aunque los datos móviles estén encendidos.
+- El emulador de Android Studio **no** alcanza `10.42.0.1`: prueba siempre en un celular real conectado al hotspot.
+
+**Compilar desde Android Studio:**
+
+1. Abre la carpeta `App y Mosquitto/App_movil/RedSensoresMovil/` con **File → Open**.
+2. Deja que Gradle sincronice. La primera vez descarga las dependencias, así que necesita internet.
+   - Configuración: `minSdk` 24, `compileSdk`/`targetSdk` 37, Android Gradle Plugin 9.3.3.
+   - JDK: `gradle/gradle-daemon-jvm.properties` pide **Java 25** (`toolchainVersion=25`) para el daemon de Gradle. No hace falta instalarlo a mano: en la primera sincronización (con internet) Gradle descarga solo un JDK 25 (Eclipse Temurin) en `~/.gradle/jdks/`. El Java del sistema puede ser otro (en este equipo es OpenJDK 21) y Android Studio trae su propio JBR 25 para el IDE.
+3. Para instalarla directamente: conecta el celular con **depuración USB** y pulsa **Run**.
+4. Para generar el APK: **Build → Generate App Bundles or APKs → Build APK(s)**.
+
+Desde la terminal, en `App y Mosquitto/App_movil/RedSensoresMovil/`:
+
+```bash
+./gradlew :app:assembleDebug            # APK en app/build/outputs/apk/debug/
+./gradlew :app:testDebugUnitTest        # pruebas en la laptop (usa /usr/bin/mosquitto en el puerto 18832)
+```
+
+---
+
+## Decisiones de diseño
+
+**Sistema distribuido.** No hay un programa central que pregunte a las placas por sus datos:
+
+- **Nodos independientes:** cada placa es un nodo que lee sus propios sensores y decide cuándo publicar. Si una placa se apaga, las otras siguen funcionando.
+- **El broker como punto de intercambio:** Mosquitto solo reparte mensajes. Los nodos publican en sus topics sin saber quién los lee, y los clientes se suscriben sin saber qué placa está detrás (publicación/suscripción, desacoplado en espacio y tiempo).
+- **Clientes con su propio socket:** la página web (WebSocket), la app de escritorio (TCP), la app Android (TCP) y `guardar_lecturas.py` (TCP) abren **cada uno su propia conexión** al broker y reciben los mensajes en paralelo, sin depender entre sí.
+- **Detección de fallos:** cada nodo usa keepalive de 5 s y un mensaje de última voluntad (LWT) retenido. Así las apps se enteran de que un nodo se cayó sin preguntarle. Las apps también detectan la caída del broker y marcan el estado como desconocido.
+- **Estado inicial con mensajes retenidos:** status, PIR, vibración y micrófono se publican con `retain`, para que un cliente nuevo vea el último valor apenas se suscribe. Esos valores se **muestran**, pero no generan eventos en la bitácora (son viejos).
+- **Clusters lógicos en las apps:** Presencia y Ambiente se arman en los clientes. La **confianza** del cluster de Presencia (ALTA / MEDIA / NULA) depende de cuántos de sus nodos están en línea.
+
+**Historial.**
+
+- Las lecturas de **medición continua** (DHT11, BMP180, LDR y radar, además de los mensajes de `status`) se guardan en **una sola base PostgreSQL centralizada**, en la laptop.
+  - Todas van en una tabla `lecturas (id, ts, topic, payload jsonb)`, identificadas por su **topic**.
+  - `guardar_lecturas.py` es un cliente MQTT más. Ignora los mensajes retenidos para no guardar dos veces la misma lectura.
+- Los sensores de **evento** (PIR, vibración y ruido) **solo se muestran en vivo** y no se guardan.
+- **PostgREST** expone la función `historial()`, que agrupa las lecturas por intervalos (`date_bin`) y devuelve el promedio de un campo. Así las apps reciben pocos puntos aunque haya miles de filas. Con el rol `lector_web`, la API solo puede leer.
+
+**Sin internet y sin dependencias remotas.** Las apps llevan todas sus librerías: `mqtt.min.js` en la página, `node_modules` dentro del AppImage y HiveMQ dentro del APK. El sistema funciona solo en la red del hotspot.
+
+---
+
+## Nota de seguridad
+
+El broker está pensado para una **red local cerrada**: el hotspot de la laptop, sin internet, con una contraseña WPA que solo tienen los integrantes del proyecto. Por eso `mosquitto.conf` usa `allow_anonymous true`, sin usuario ni contraseña ni TLS, y la API del historial tampoco pide autenticación (aunque solo permite leer).
+
+Si se usa en una **red compartida** (escuela, oficina, WiFi público):
+
+- Configura **usuario y contraseña** en Mosquitto (`password_file` y `allow_anonymous false`) y, si es posible, TLS.
+- **No expongas** los puertos 1883, 9001 y 3000 fuera de la red local (ni en el router ni en el firewall).
+- Usa contraseñas propias para PostgreSQL y no subas `.env`, `postgrest.conf` ni `secrets.h` al repositorio (ya están en `.gitignore`).
+
+---
+
+## Problemas comunes
+
+**`Address already in use` / `Error: Address in use` al arrancar Mosquitto o PostgREST**
+
+Otro proceso ya usa el puerto 1883, 9001 o 3000. Normalmente es el servicio `mosquitto` del sistema o una ejecución anterior del script que sigue viva. Revisa quién lo ocupa:
+
+```bash
+ss -ltnp | grep -E ':(1883|9001|3000)\b'
+systemctl status mosquitto
+```
+
+Si es el servicio del sistema, detenlo (y deshabilítalo para que no vuelva a arrancar):
+
+```bash
+sudo systemctl disable --now mosquitto
+```
+
+Si es una ejecución anterior de `iniciar_servicios.sh`, ciérrala con Ctrl+C en su terminal.
+
+**El celular dice "Sin internet" y se desconecta del hotspot**
+
+Es normal que diga "sin internet". Al conectarte, elige **mantener la conexión** (o desactiva en los ajustes de WiFi "cambiar a datos móviles" / "conexión inteligente"). La app ya fija su tráfico al WiFi aunque los datos móviles estén encendidos.
+
+**El AppImage no abre: `libfuse.so.2` / error de FUSE**
+
+```bash
+./red-de-sensores-1.0.0-x86_64.AppImage --appimage-extract-and-run
+```
+
+o `sudo pacman -S fuse2`.
+
+**El AppImage o `npm start` fallan con "SUID sandbox helper…"**
+
+- Con `npm start`: el sandbox de Chromium necesita permisos especiales (con sudo):
+
+  ```bash
+  sudo chown root:root node_modules/electron/dist/chrome-sandbox
+  sudo chmod 4755 node_modules/electron/dist/chrome-sandbox
+  ```
+
+- Con el AppImage en distribuciones que restringen los user namespaces (por ejemplo Ubuntu 24.04+):
+
+  ```bash
+  sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+  ```
+
+`--no-sandbox` sirve solo para una prueba rápida.
+
+**Las placas se quedan en `Conectando a MQTT... fallo`**
+
+- Revisa que el broker esté corriendo y que la laptop tenga `10.42.0.1` (`ip -4 addr`).
+- Revisa que el firewall deje pasar el puerto 1883 en la interfaz del hotspot.
+- Revisa que el `SSID_LOCAL` / `PASS_LOCAL` de `secrets.h` sean los del hotspot.
+
+**Las apps no muestran historial (15D / 7D / 1D / 1H)**
+
+- Revisa que PostgREST esté corriendo: `curl http://10.42.0.1:3000/rpc/historial?...` (ver [Arrancar el sistema](#arrancar-el-sistema)).
+- Si PostgREST no conecta a la base, revisa la contraseña en `postgrest.conf` y que PostgreSQL esté activo.
+
+**El PIR muestra "Sin datos" o un valor viejo al encender**
+
+Es normal: el sketch espera 1 minuto antes de empezar a publicar.
+
+**Al reiniciar el broker desaparecen los valores retenidos**
+
+`mosquitto.conf` no tiene `persistence true`, así que los retenidos viven solo en memoria. Se recuperan cuando los nodos vuelven a publicar.
+
+---
+
+## Estructura del repositorio
+
+```text
+.
+├── README.md
+├── LICENSE                      licencia MIT
+├── iniciar_servicios.sh         arranca PostgreSQL, Mosquitto, PostgREST y guardar_lecturas.py (Ctrl+C detiene todo)
+├── Docs/                        banner y logos del proyecto
+├── App y Mosquitto/
+│   ├── mosquitto.conf           broker: 1883 (MQTT) y 9001 (WebSocket), sin autenticación
+│   ├── Pagina_web/              dashboard web: index.html, estilo.css, app.js, mqtt.min.js, logo.svg
+│   ├── App_escritorio/          app Electron: package.json, main.js, preload.js, build/icon.png
+│   │                            (npm run dist genera dist/*.AppImage, no se sube al repo)
+│   └── App_movil/
+│       ├── RedSensoresMovil/    proyecto Android Studio / Gradle (Kotlin + vistas XML)
+│       └── APK/                 red-de-sensores-1.0.apk listo para instalar
+├── Bases_de_datos/
+│   ├── guardar_lecturas.py      se suscribe al broker y guarda las lecturas en PostgreSQL
+│   ├── schema.sql               base sensores y tabla lecturas
+│   ├── api.sql                  rol lector_web y función historial() para PostgREST
+│   ├── .env.example             plantilla de .env (DB_PASSWORD)
+│   └── postgrest.conf.example   plantilla de postgrest.conf
+└── Codigos_Arduino/
+    ├── Lectura de sensores/             cada sensor por separado y Codigo_integrado por placa (sin red)
+    └── Lectura de sensores y MQTT/      sketches finales (publican al broker)
+        ├── ESP32C6_ambiente_MQTT/       + secrets.example.h
+        ├── NanoESP32_presencia_MQTT/    + secrets.example.h
+        ├── UnoR4WiFi_presencia_MQTT/    + secrets.example.h
+        └── Codigos_de_prueba/           escáner WiFi, prueba de IP y prueba de MQTT
+```
+
+Archivos que **no** se suben (`.gitignore`): `secrets.h`, `.env`, `Bases_de_datos/postgrest.conf`, `node_modules/` y `dist/`.
+
+---
+
+## Licencia
+
+[MIT](LICENSE).
