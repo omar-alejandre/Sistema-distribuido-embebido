@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Red de sensores</title>
+  <!-- icono de la pestaña (el logo, archivo local: funciona sin internet) -->
+  <link rel="icon" type="image/svg+xml" href="logo.svg">
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Red de sensores</h1>
+      <p class="subtitulo">Datos en vivo · suscrito a esp32c6/#, unor4wifi/#, nanoesp32/#</p>
+    </div>
+    <div class="pildora" id="estadoBroker"><span class="punto"></span><span id="textoBroker">Conectando...</span></div>
+  </header>
+
+  <!-- Fila 1: tarjetas de valores (empiezan grises hasta que llega el primer dato) -->
+  <section class="fila-metricas">
+    <article class="tarjeta sin-datos" id="tarjeta-temp">
+      <h3>Temperatura · ESP32-C6</h3>
+      <p class="aviso-sin-datos">Sin datos</p>
+      <!-- de que sensor es el valor grande -->
+      <p class="etiqueta-sensor">DHT11</p>
+      <div class="grande"><span id="tempDht">--</span><span class="unidad">°C</span></div>
+      <!-- segundo sensor de temperatura y diferencia entre los dos -->
+      <div class="extras">
+        <p>BMP180: <span id="tempBmp">--</span> °C</p>
+        <p>Diferencia (BMP180 − DHT11): <span id="tempDiferencia">--</span> °C</p>
+      </div>
+      <p class="topic">esp32c6/dht11 · esp32c6/bmp180</p>
+    </article>
+    <article class="tarjeta sin-datos" id="tarjeta-hum">
+      <h3>Humedad · ESP32-C6</h3>
+      <p class="aviso-sin-datos">Sin datos</p>
+      <div class="grande"><span id="humedad">--</span><span class="unidad">%</span></div>
+      <p class="topic">esp32c6/dht11</p>
+    </article>
+    <article class="tarjeta sin-datos" id="tarjeta-presion">
+      <h3>Presión · ESP32-C6</h3>
+      <p class="aviso-sin-datos">Sin datos</p>
+      <div class="grande"><span id="presion">--</span><span class="unidad">hPa</span></div>
+      <p class="topic">esp32c6/bmp180</p>
+    </article>
+    <article class="tarjeta sin-datos" id="tarjeta-luz">
+      <h3>Luz · ESP32-C6</h3>
+      <p class="aviso-sin-datos">Sin datos</p>
+      <div class="dona-caja">
+        <svg viewBox="0 0 120 120" class="dona">
+          <circle cx="60" cy="60" r="50" class="dona-fondo"/>
+          <circle cx="60" cy="60" r="50" class="dona-valor" id="donaValor"/>
+        </svg>
+        <span class="dona-texto" id="luzTexto">--</span>
+      </div>
+      <!-- valor crudo del ADC (12 bits) -->
+      <div class="extras centrado"><p><span id="luzCrudo">--</span> / 4095</p></div>
+    </article>
+  </section>
+
+  <!-- Fila 2: cluster de Presencia (una tarjeta por sensor) -->
+  <h2 class="titulo-fila">Cluster de Presencia</h2>
+  <section class="fila-presencia">
+    <article class="tarjeta presencia sin-datos" id="tarjeta-pir">
+      <h3>PIR · UNO R4 WiFi</h3>
+      <div class="estado-presencia" id="pir-valor">Sin datos</div>
+      <p class="detalle-presencia" id="pir-detalle">&nbsp;</p>
+      <p class="topic">unor4wifi/pir</p>
+      <p class="pie" id="pir-hora">&nbsp;</p>
+    </article>
+    <article class="tarjeta presencia sin-datos" id="tarjeta-radar">
+      <h3>Radar LD2410C · UNO R4 WiFi</h3>
+      <div class="estado-presencia" id="radar-valor">Sin datos</div>
+      <!-- los dos indicadores de presencia del LD2410C, por separado -->
+      <div class="indicadores">
+        <span class="indicador" id="radar-uart">UART: —</span>
+        <span class="indicador" id="radar-pin">Pin OUT: —</span>
+      </div>
+      <dl class="datos-radar">
+        <dt>Distancia</dt><dd id="radar-distancia">—</dd>
+        <dt>Energía</dt><dd id="radar-energia">—</dd>
+        <dt>Tipo</dt><dd id="radar-tipo">—</dd>
+      </dl>
+      <p class="topic">unor4wifi/radar</p>
+      <p class="pie" id="radar-hora">&nbsp;</p>
+    </article>
+    <article class="tarjeta presencia sin-datos" id="tarjeta-vibracion">
+      <h3>Vibración KY-002 · Nano ESP32</h3>
+      <div class="estado-presencia" id="vibracion-valor">Sin datos</div>
+      <p class="detalle-presencia" id="vibracion-detalle">&nbsp;</p>
+      <p class="topic">nanoesp32/ky002</p>
+      <!-- valor crudo que llego y hora, en letra monoespaciada -->
+      <p class="crudo" id="vibracion-crudo">&nbsp;</p>
+      <p class="pie crudo" id="vibracion-hora">&nbsp;</p>
+    </article>
+    <article class="tarjeta presencia sin-datos" id="tarjeta-ruido">
+      <h3>Micrófono LM393 · Nano ESP32</h3>
+      <div class="estado-presencia" id="ruido-valor">Sin datos</div>
+      <p class="detalle-presencia" id="ruido-detalle">&nbsp;</p>
+      <p class="topic">nanoesp32/lm393</p>
+      <!-- valor crudo que llego y hora, en letra monoespaciada -->
+      <p class="crudo" id="ruido-crudo">&nbsp;</p>
+      <p class="pie crudo" id="ruido-hora">&nbsp;</p>
+    </article>
+  </section>
+
+  <!-- Fila 3: grafica y estado de nodos -->
+  <section class="fila-media">
+    <article class="tarjeta">
+      <div class="tarjeta-cabecera">
+        <!-- el titulo cambia segun el sensor elegido (app.js, elegirSensor) -->
+        <h3 id="tituloGrafica">Temperatura en el tiempo</h3>
+        <div class="rangos">
+          <!-- data-rango = clave de RANGOS en app.js; LIVE = datos en vivo por MQTT -->
+          <button data-rango="15D" title="Últimos 15 días (promedio cada hora)">15 D</button>
+          <button data-rango="7D" title="Últimos 7 días (promedio cada 30 min)">7 D</button>
+          <button data-rango="1D" title="Último día (promedio cada 5 min)">1 D</button>
+          <button data-rango="1H" title="Última hora (promedio cada 30 s)">1 H</button>
+          <button data-rango="LIVE" class="activo" title="En vivo por MQTT">LIVE</button>
+        </div>
+      </div>
+      <!-- selector de sensor: los botones se crean desde SENSORES_GRAFICA en app.js -->
+      <div class="selector-sensor" id="selectorSensor"></div>
+      <canvas id="grafica" width="900" height="260"></canvas>
+      <!-- leyenda de colores: tambien la arma app.js segun el sensor -->
+      <div class="leyenda" id="leyendaGrafica"></div>
+    </article>
+
+    <article class="tarjeta">
+      <h3>Estado de los nodos</h3>
+      <div id="listaNodos"></div>
+    </article>
+  </section>
+
+  <!-- Fila 4: confianza y bitacora -->
+  <section class="fila-baja">
+    <article class="tarjeta" id="tarjetaConfianza">
+      <h3>Confianza del cluster de Presencia</h3>
+      <div class="confianza-nivel" id="confianzaNivel">--</div>
+      <p id="confianzaTexto">Esperando datos de los nodos...</p>
+      <p class="pie" id="confianzaPie"></p>
+    </article>
+
+    <article class="tarjeta">
+      <h3>Bitácora de eventos</h3>
+      <div id="bitacora"></div>
+    </article>
+  </section>
+
+  <script src="mqtt.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
