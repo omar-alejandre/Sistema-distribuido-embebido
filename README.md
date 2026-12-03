@@ -1,8 +1,11 @@
-<p align="center">
-  <img src="Docs/banner.png" alt="Red de sensores">
-</p>
+<h3 align="center">
+  <img src="Docs/logo.png" width="90" align="middle" alt="Logo">
+  &nbsp;&nbsp;Sistema distribuido embebido&nbsp;&nbsp&emsp;
+</h3>
 
-# Sistema distribuido embebido: red de sensores con MQTT
+
+
+---
 
 Proyecto de la materia **Sistemas Distribuidos (ITSU)**. Tres placas (UNO R4 WiFi, Nano ESP32 y ESP32-C6) leen sensores y publican sus lecturas por **MQTT** a un broker **Mosquitto** que corre en una laptop. La laptop crea un **hotspot WiFi sin internet** y en esa red local el broker tiene la dirección **10.42.0.1**.
 
