@@ -70,9 +70,11 @@ nanoesp32/lm393   {"ruido": false}
 
 Comportamiento de los nodos:
 
-- **status / LWT**: cada placa publica `"online"` (retenido) al conectarse y registra un mensaje de última voluntad `"offline"`. Si la placa deja de responder durante el keepalive (5 s), el broker publica ese `"offline"` por ella.
-- **PIR**: el sketch no publica durante el primer minuto después de encender la placa, mientras el sensor se estabiliza.
-- **Frecuencia de publicación**: DHT11 y BMP180 cada 2 s; LDR y radar cada 0.5 s; PIR, vibración y micrófono solo cuando cambian.
+- **Estado de la placa (status y LWT)**: al conectarse al broker, cada placa publica `"online"` en su topic `status` junto con su IP. Al mismo tiempo registra en el broker un mensaje de última voluntad (LWT, *Last Will and Testament*) con el valor `"offline"`. Si la placa se apaga o pierde la conexión sin avisar, deja de enviar su señal de vida. El broker lo detecta unos segundos después y publica por la placa el `"offline"`. Así las apps saben que una placa se cayó sin tener que preguntarle a la placa.
+
+- **PIR**: el sketch no publica durante el primer minuto después de encender la placa. El sensor necesita ese tiempo para estabilizarse. El campo `duracion` solo se envía cuando el movimiento termina, e indica cuántos segundos duró.
+
+- **Micrófono (LM393)**: cuando detecta ruido, `ruido` queda en `true` durante 1 s después del último sonido y luego vuelve a `false`. Así un solo golpe no hace parpadear el valor.
 
 ---
 
@@ -80,32 +82,34 @@ Comportamiento de los nodos:
 
 ### Hardware
 
-| Placa | Sensores | Pines usados en el sketch |
-|---|---|---|
-| **Arduino UNO R4 WiFi** | PIR (sensor de movimiento), radar **HLK-LD2410** | PIR → pin 2 · salida OUT del radar → pin 3 · UART del radar → `Serial1` (pines 0/1) a 256000 baudios |
-| **Arduino Nano ESP32** | **KY-002** (vibración), **LM393** (micrófono, salida digital) | KY-002 → pin 2 · LM393 → pin 3 |
-| **ESP32-C6** | **DHT11** (temperatura/humedad), **BMP180** (presión/temperatura, I2C), **LDR** (luz, analógico) | I2C SDA → GPIO 6, SCL → GPIO 7 · DHT11 → GPIO 20 · LDR → GPIO 0 (ADC) |
+- **Arduino UNO R4 WiFi**
+  - PIR (sensor de movimiento)
+  - Radar **HLK-LD2410C**
+- **Arduino Nano ESP32**
+  - **KY-002** (vibración)
+  - **LM393** (micrófono, salida digital)
+- **ESP32-C6**
+  - **DHT11** (temperatura y humedad)
+  - **BMP180** (presión y temperatura, I2C)
+  - **LDR** (luz, analógico)
 
 También hace falta:
 
-- Una **laptop con Linux** y tarjeta WiFi que pueda crear un hotspot (probado en Arch / CachyOS).
+- Una **laptop** con tarjeta WiFi que pueda crear un hotspot. El proyecto se desarrolló y probó en Linux (Arch / CachyOS). También debería funcionar en Windows, pero requiere algunos ajustes
 - Cables USB para programar cada placa.
-- (Opcional) Un **celular Android 7.0 o superior** para la app móvil.
+- (Opcional) Un **celular Android 7.0 o superior** para la app móvil. Se instala con el APK incluido en `App y Mosquitto/App_movil/APK/`, y el celular debe conectarse al hotspot de la laptop.
 
 ### Software (en la laptop)
 
-Versiones con las que se desarrolló el proyecto:
-
-| Programa | Versión | Para qué |
-|---|---|---|
-| Mosquitto | 2.1.2 | broker MQTT |
-| PostgreSQL | 18.7 | base de datos del historial |
-| PostgREST | 16.6 | API HTTP del historial |
-| Python 3 + `psycopg` (v3), `paho-mqtt` (v2), `python-dotenv` | — | `guardar_lecturas.py` |
-| Node.js / npm | 26.13.1 / 12.2.3 | app de escritorio |
-| Arduino IDE 2 | 2.3.11 (Flatpak) | cargar el firmware |
-| Android Studio | — | compilar la app Android (opcional: el APK ya viene hecho) |
-| NetworkManager (`nmcli`) | — | crear el hotspot |
+| Programa | Para qué |
+|---|---|
+| Mosquitto | broker MQTT |
+| PostgreSQL | base de datos del historial |
+| PostgREST | API HTTP del historial |
+| Python 3 + `psycopg`, `paho-mqtt`, `python-dotenv` | `guardar_lecturas.py` |
+| Node.js / npm | app de escritorio |
+| Arduino IDE 2 | cargar el firmware |
+| Android Studio | compilar la app Android (opcional: el APK ya viene hecho) |
 
 Instalación en Arch / CachyOS:
 
@@ -113,15 +117,42 @@ Instalación en Arch / CachyOS:
 sudo pacman -S mosquitto postgresql python python-psycopg python-paho-mqtt python-dotenv nodejs npm
 ```
 
-- **PostgREST**: `iniciar_servicios.sh` lo busca en `~/herramientas/postgrest/postgrest`. El paquete de los repositorios de Arch es una versión vieja (10.x), así que se usa el binario oficial. Descarga de <https://github.com/PostgREST/postgrest/releases> el archivo para Linux x86-64; con la versión usada se llama `postgrest-v16.6-linux-static-x86-64.tar.xz` y solo contiene el ejecutable `postgrest`. Descomprímelo en esa carpeta:
+Qué instala cada paquete:
 
-  ```bash
-  mkdir -p ~/herramientas/postgrest
-  tar -xJf ~/Descargas/postgrest-v16.6-linux-static-x86-64.tar.xz -C ~/herramientas/postgrest
-  ~/herramientas/postgrest/postgrest --version     # PostgREST 16.6
-  ```
+- **mosquitto**: el broker MQTT, que recibe lo que publican las placas y se lo reparte a las apps.
+- **postgresql**: la base de datos donde se guarda el historial de lecturas.
+- **python**: el intérprete para correr `guardar_lecturas.py`.
+- **python-psycopg**: la librería que permite a Python conectarse a PostgreSQL y guardar las lecturas.
+- **python-paho-mqtt**: la librería que permite a Python suscribirse al broker para recibir las lecturas.
+- **python-dotenv**: lee las credenciales de la base de datos desde el archivo `.env`, para que no queden escritas en el código.
+- **nodejs** y **npm**: el entorno para ejecutar la app de escritorio (Electron) y descargar sus dependencias.
 
-- **Arduino IDE 2** (se usó la 2.3.11): instalado como **Flatpak** desde Flathub.
+- **PostgREST**: no se instala con `pacman`. El paquete de los repositorios de Arch es una versión vieja (10.x), así que se usa el binario oficial. `iniciar_servicios.sh` lo busca en `~/herramientas/postgrest/postgrest`, por lo que debe quedar exactamente en esa ruta.
+
+  1. Entra a <https://github.com/PostgREST/postgrest/releases> y descarga el archivo para Linux de 64 bits (x86-64). Con la versión usada en el proyecto se llama `postgrest-v16.6-linux-static-x86-64.tar.xz`.
+  2. Crea la carpeta de destino:
+
+     ```bash
+     mkdir -p ~/herramientas/postgrest
+     ```
+
+  3. Descomprime el archivo en esa carpeta (cambia la ruta si lo descargaste en otro lado). El archivo solo contiene el ejecutable `postgrest`:
+
+     ```bash
+     tar -xf ~/Descargas/postgrest-v16.6-linux-static-x86-64.tar.xz -C ~/herramientas/postgrest
+     ```
+
+  4. Asegúrate de que sea ejecutable y comprueba que funciona:
+
+     ```bash
+     chmod +x ~/herramientas/postgrest/postgrest
+     ~/herramientas/postgrest/postgrest --version
+     ```
+
+     Debe mostrar la versión, por ejemplo `PostgREST 16.6`.
+
+
+- **Arduino IDE 2**: instalado como **Flatpak** desde Flathub.
 
   ```bash
   flatpak install flathub cc.arduino.IDE2
@@ -134,33 +165,42 @@ sudo pacman -S mosquitto postgresql python python-psycopg python-paho-mqtt pytho
 
 ### Arduino IDE: placas y librerías
 
-En **Herramientas → Placa → Gestor de placas** instala:
+Antes de cargar el firmware, el Arduino IDE necesita saber cómo programar cada placa (paquetes de placas) y tener las librerías que usan los sketches.
 
-| Paquete de placas | Para |
+#### 1. Instalar los paquetes de placas
+
+Un paquete de placas le enseña al IDE a compilar y cargar código para un tipo de microcontrolador. Abre **Herramientas → Placa → Gestor de placas**, busca cada paquete por su nombre y pulsa **Instalar**:
+
+| Paquete de placas | Para qué placa |
 |---|---|
-| **Arduino UNO R4 Boards** (`arduino:renesas_uno`) | UNO R4 WiFi |
-| **Arduino ESP32 Boards** (`arduino:esp32`) | Nano ESP32 |
-| **esp32** de Espressif Systems (`esp32:esp32`, se usó la 4.0.0) | ESP32-C6 |
+| **Arduino UNO R4 Boards** (`arduino:renesas_uno`) | Arduino UNO R4 WiFi |
+| **Arduino ESP32 Boards** (`arduino:esp32`) | Arduino Nano ESP32 |
+| **esp32** de Espressif Systems (`esp32:esp32`) | ESP32-C6 |
 
-Para el paquete de Espressif, primero agrega esta URL en **Archivo → Preferencias → URLs adicionales del gestor de placas**:
+Los dos primeros aparecen directamente en el gestor. El de Espressif no viene en la lista por defecto, así que primero hay que agregar su dirección:
 
-```text
-https://espressif.github.io/arduino-esp32/package_esp32_index.json
-```
+1. Abre **Archivo → Preferencias**.
+2. En **URLs adicionales del gestor de placas**, pega esta dirección:
 
-En **Herramientas → Administrar bibliotecas** instala (versiones usadas):
+   ```text
+   https://espressif.github.io/arduino-esp32/package_esp32_index.json
+   ```
 
-| Librería | Versión | La usa |
+3. Acepta, vuelve al Gestor de placas y busca `esp32` (el autor debe ser **Espressif Systems**).
+
+Los paquetes de Arduino y el de Espressif se llaman parecido (`arduino:esp32` y `esp32:esp32`), pero son distintos. El de Arduino es para la Nano ESP32 y el de Espressif es para la ESP32-C6. Hay que instalar los dos.
+
+#### 2. Instalar las librerías
+
+Una librería es código ya hecho que los sketches usan para hablar con un sensor o con MQTT. Abre **Herramientas → Administrar bibliotecas**, busca cada una por su nombre y pulsa **Instalar**. Si el IDE ofrece instalar también dependencias, acepta:
+
+| Librería | Placa que la usa | Para qué sirve |
 |---|---|---|
-| PubSubClient (Nick O'Leary) | 2.8 | las 3 placas (cliente MQTT) |
-| DHT sensor library (Adafruit) | 1.4.7 | ESP32-C6 |
-| Adafruit Unified Sensor | 1.1.15 | ESP32-C6 |
-| Adafruit BMP085 Unified | 1.1.3 | ESP32-C6 (BMP180) |
-| ld2410 (Nick Reynolds) | 0.2.2 | UNO R4 WiFi |
-
-`WiFi.h`, `WiFiS3.h` y `Wire.h` vienen con los paquetes de placas.
-
----
+| PubSubClient | las 3 placas | cliente MQTT: conectarse al broker, publicar y suscribirse |
+| DHT sensor library | ESP32-C6 | leer el DHT11 (temperatura y humedad) |
+| Adafruit Unified Sensor | ESP32-C6 | base común que necesitan las librerías de Adafruit |
+| Adafruit BMP085 Unified | ESP32-C6 | leer el BMP180 (presión y temperatura) por I2C |
+| ld2410 | UNO R4 WiFi | leer los datos del radar LD2410C por UART |
 
 ## Configuración inicial
 
