@@ -7,7 +7,7 @@
 
 ---
 
-Proyecto de la materia **Sistemas Distribuidos (ITSU)**. Tres placas (UNO R4 WiFi, Nano ESP32 y ESP32-C6) leen sensores y publican sus lecturas por **MQTT** a un broker **Mosquitto** que corre en una laptop. La laptop crea un **hotspot WiFi sin internet** y en esa red local el broker tiene la dirección **10.42.0.1**.
+Este proyecto se realizo para la materia **Sistemas Distribuidos**. Se usaron tres placas (UNO R4 WiFi, Nano ESP32 y ESP32-C6) estas placas leen sensores y publican sus lecturas por **MQTT** a un broker **Mosquitto** que corre en una laptop. La laptop crea un **hotspot WiFi sin internet**.
 
 Tres aplicaciones se suscriben al broker y muestran los datos en vivo:
 
@@ -15,78 +15,45 @@ Tres aplicaciones se suscriben al broker y muestran los datos en vivo:
 - **App de escritorio** (Electron, AppImage para Linux): MQTT por TCP, puerto 1883.
 - **App Android** (Kotlin): MQTT por TCP, puerto 1883.
 
-Además, un script de Python guarda las lecturas de medición continua en **PostgreSQL**, y **PostgREST** las expone como API HTTP (puerto 3000) para las gráficas de historial (15D / 7D / 1D / 1H).
+Además, un script de Python se conecta al broker y guarda las lecturas de los sensores en una base de datos creada con **PostgreSQL**. Con esos datos se arman las gráficas del historial (15D / 7D / 1D / 1H). Para que las aplicaciones puedan consultar ese historial, se usa **PostgREST**, un programa que convierte la base de datos en una **API HTTP** (puerto 3000): las apps le piden los datos de un sensor en un rango de tiempo (15D / 7D / 1D / 1H) y con la respuesta dibujan la gráfica del historial. Ninguna app se conecta directamente a la base de datos.
 
-Todo funciona **sin internet**: las apps no usan CDNs ni servicios remotos.
+Todo funciona **sin internet**.
 
 ---
 
 ## Arquitectura
 
-```mermaid
-flowchart LR
-    subgraph Nodos["Nodos (placas en el hotspot 10.42.0.x)"]
-        R4["UNO R4 WiFi<br/>PIR + radar LD2410"]
-        NANO["Nano ESP32<br/>vibración KY-002 + micrófono LM393"]
-        C6["ESP32-C6<br/>DHT11 + BMP180 + LDR"]
-    end
+![Arquitectura del sistema](Docs/arquitectura.svg)
 
-    subgraph Laptop["Laptop (hotspot, 10.42.0.1)"]
-        BROKER["Mosquitto<br/>1883 MQTT · 9001 WebSocket"]
-        GUARDAR["guardar_lecturas.py"]
-        PG[("PostgreSQL<br/>base sensores")]
-        API["PostgREST<br/>:3000 /rpc/historial"]
-    end
+Las líneas continuas son MQTT (datos en vivo), las punteadas son HTTP (historial por PostgREST) y las rojas y negras son la alimentación: una batería de 7.4 V pasa por un interruptor y un regulador MP1584 que la baja a 5 V para las tres placas.
 
-    subgraph Apps["Clientes"]
-        WEB["Página web<br/>(navegador)"]
-        ESC["App de escritorio<br/>(Electron / AppImage)"]
-        AND["App Android"]
-    end
+## Conexiones
 
-    R4 -- "MQTT 1883" --> BROKER
-    NANO -- "MQTT 1883" --> BROKER
-    C6 -- "MQTT 1883" --> BROKER
+### ESP32-C6
+![Conexiones del ESP32-C6](Docs/conexiones-esp32c6.png)
 
-    BROKER -- "suscripción" --> GUARDAR
-    GUARDAR -- "INSERT" --> PG
-    PG --> API
+### UNO R4 WiFi
+![Conexiones del UNO R4 WiFi](Docs/conexiones-uno-r4.png)
 
-    BROKER -- "WebSocket 9001" --> WEB
-    BROKER -- "TCP 1883" --> ESC
-    BROKER -- "TCP 1883" --> AND
-
-    API -- "HTTP 3000 (historial)" --> WEB
-    API -- "HTTP 3000 (historial)" --> ESC
-    API -- "HTTP 3000 (historial)" --> AND
-```
-
-Los **clusters** se definen en las apps, no en los topics:
-
-| Cluster | Sensores | Placa |
-|---|---|---|
-| **Presencia** | PIR y radar LD2410 | UNO R4 WiFi |
-| **Presencia** | Vibración (KY-002) y micrófono (LM393) | Nano ESP32 |
-| **Ambiente** | DHT11, BMP180 y LDR | ESP32-C6 |
-
----
+### Nano ESP32
+![Conexiones de la Nano ESP32](Docs/conexiones-nano-esp32.png)
 
 ## Topics MQTT
 
-Formato `placa/sensor`, en minúsculas. Todos los payloads son JSON.
+Formato `placa/sensor`, en minúsculas. Los datos se publican en formato JSON.
 
-| Topic | Campos | Tipo y unidades | Retain |
-|---|---|---|---|
-| `esp32c6/ldr` | `luz` | entero, ADC crudo de 12 bits, 0–4095 (sin unidad) | no |
-| `esp32c6/dht11` | `temp`, `hum` | `temp` en °C; `hum` en % | no |
-| `esp32c6/bmp180` | `temp`, `presion` | `temp` en °C; `presion` en hPa | no |
-| `esp32c6/status` | `estado`, `ip` | `"online"` \| `"offline"`; `ip` `"10.42.0.x"` (puede faltar) | sí |
-| `unor4wifi/status` | `estado`, `ip` | igual que arriba | sí |
-| `nanoesp32/status` | `estado`, `ip` | igual que arriba | sí |
-| `unor4wifi/pir` | `movimiento`, `duracion` | booleano; `duracion` en segundos (1 decimal), solo cuando `movimiento` pasa a `false` | sí |
-| `unor4wifi/radar` | `presencia`, `pin`, `tipo`, `distancia`, `energia` | `presencia` (UART) y `pin` (salida OUT) booleanos; `tipo` = `"movimiento"` \| `"quieto"` \| `"ninguno"`; `distancia` en cm; `energia` 0–100 | no |
-| `nanoesp32/ky002` | `vibracion` | booleano | sí |
-| `nanoesp32/lm393` | `ruido` | booleano | sí |
+| Topic | Campos |
+|---|---|
+| `esp32c6/ldr` | `luz` |
+| `esp32c6/dht11` | `temp`, `hum` |
+| `esp32c6/bmp180` | `temp`, `presion` |
+| `esp32c6/status` | `estado`, `ip` |
+| `unor4wifi/status` | `estado`, `ip` |
+| `nanoesp32/status` | `estado`, `ip` |
+| `unor4wifi/pir` | `movimiento`, `duracion` |
+| `unor4wifi/radar` | `presencia`, `pin`, `tipo`, `distancia`, `energia` |
+| `nanoesp32/ky002` | `vibracion` |
+| `nanoesp32/lm393` | `ruido` |
 
 Ejemplos:
 
