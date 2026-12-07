@@ -1,0 +1,188 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1730 1050" width="1730" height="1050" font-family="Inter, Roboto, DejaVu Sans, sans-serif" xmlns:c2pa="http://c2pa.org/manifest">
+  <defs>
+    <marker id="fTeal" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#5bc0c0"/>
+    </marker>
+    <marker id="fAmbar" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#e6b450"/>
+    </marker>
+    <marker id="fGris" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#8b98a5"/>
+    </marker>
+  </defs>
+
+  <rect width="1730" height="1050" fill="#0b0f13"/>
+  <text x="40" y="60" font-size="32" font-weight="700" fill="#e6edf3">Arquitectura del sistema</text>
+
+  
+<g transform="translate(50,0)">
+<!-- ===== Grupos ===== -->
+  <rect x="40"   y="100" width="360" height="600" rx="18" fill="#0f151b" stroke="#1f2a33" stroke-width="2"/>
+  <rect x="520"  y="100" width="690" height="600" rx="18" fill="#0f151b" stroke="#1f2a33" stroke-width="2"/>
+  <rect x="1340" y="100" width="300" height="600" rx="18" fill="#0f151b" stroke="#1f2a33" stroke-width="2"/>
+  <text x="62"   y="134" font-size="16" fill="#8b98a5">Nodos · placas en el hotspot (10.42.0.x)</text>
+  <text x="542"  y="134" font-size="16" fill="#8b98a5">Laptop · hotspot (10.42.0.1)</text>
+  <text x="1362" y="134" font-size="16" fill="#8b98a5">Clientes</text>
+
+  <!-- ===== Nodos ===== -->
+  <g fill="#141b22" stroke="#5bc0c0" stroke-width="2.5">
+    <rect x="70" y="160" width="300" height="140" rx="14"/>
+    <rect x="70" y="330" width="300" height="140" rx="14"/>
+    <rect x="70" y="500" width="300" height="140" rx="14"/>
+  </g>
+  <g text-anchor="middle" fill="#e6edf3">
+    <text x="220" y="212" font-size="24" font-weight="700">ESP32-C6</text>
+    <text x="220" y="248" font-size="17" fill="#8b98a5">DHT11 · BMP180</text>
+    <text x="220" y="272" font-size="17" fill="#8b98a5">LDR (luz)</text>
+
+    <text x="220" y="382" font-size="24" font-weight="700">UNO R4 WiFi</text>
+    <text x="220" y="418" font-size="17" fill="#8b98a5">PIR (movimiento)</text>
+    <text x="220" y="442" font-size="17" fill="#8b98a5">Radar LD2410C</text>
+
+    <text x="220" y="552" font-size="24" font-weight="700">Nano ESP32</text>
+    <text x="220" y="588" font-size="17" fill="#8b98a5">KY-002 (vibración)</text>
+    <text x="220" y="612" font-size="17" fill="#8b98a5">LM393 (micrófono)</text>
+  </g>
+
+  <!-- ===== Nodos -> broker (MQTT 1883) ===== -->
+  <g fill="none" stroke="#5bc0c0" stroke-width="3" stroke-linejoin="round">
+    <path d="M370,230 H638" marker-end="url(#fTeal)"/>
+    <path d="M370,400 H500 V270 H638" marker-end="url(#fTeal)"/>
+    <path d="M370,570 H515 V310 H638" marker-end="url(#fTeal)"/>
+  </g>
+  <g font-size="13" fill="#5bc0c0">
+    <text x="408" y="221">MQTT 1883</text>
+    <text x="408" y="391">MQTT 1883</text>
+    <text x="408" y="561">MQTT 1883</text>
+  </g>
+
+  <!-- ===== Broker ===== -->
+  <rect x="640" y="190" width="380" height="150" rx="16" fill="#12261a" stroke="#6ccf7f" stroke-width="3"/>
+  <g text-anchor="middle">
+    <text x="830" y="248" font-size="28" font-weight="700" fill="#e6edf3">Mosquitto</text>
+    <text x="830" y="278" font-size="17" fill="#8b98a5">broker MQTT</text>
+    <text x="830" y="306" font-size="16" fill="#6ccf7f">1883 MQTT · 9001 WebSocket</text>
+  </g>
+
+  <!-- ===== Cadena de historial ===== -->
+  <g fill="#141b22" stroke="#3a4b59" stroke-width="2.5">
+    <rect x="545"  y="500" width="180" height="100" rx="12"/>
+    <rect x="795"  y="500" width="160" height="100" rx="12"/>
+    <rect x="1025" y="500" width="155" height="100" rx="12"/>
+  </g>
+  <g text-anchor="middle" fill="#e6edf3">
+    <text x="635"  y="544" font-size="16" font-weight="700">guardar_lecturas.py</text>
+    <text x="635"  y="572" font-size="15" fill="#8b98a5">suscriptor Python</text>
+    <text x="875"  y="544" font-size="19" font-weight="700">PostgreSQL</text>
+    <text x="875"  y="572" font-size="15" fill="#8b98a5">base «sensores»</text>
+    <text x="1102" y="544" font-size="19" font-weight="700">PostgREST</text>
+    <text x="1102" y="572" font-size="15" fill="#8b98a5">:3000 /rpc/historial</text>
+  </g>
+  <g fill="none" stroke="#8b98a5" stroke-width="3">
+    <path d="M680,340 V498" marker-end="url(#fGris)"/>
+    <path d="M725,550 H793" marker-end="url(#fGris)"/>
+    <path d="M955,550 H1023" marker-end="url(#fGris)"/>
+  </g>
+  <g font-size="13" fill="#8b98a5">
+    <text x="692" y="425">suscripción</text>
+    <text x="760" y="540" text-anchor="middle" font-size="12">INSERT</text>
+    <text x="990" y="540" text-anchor="middle" font-size="12">SELECT</text>
+  </g>
+
+  <!-- ===== Clientes ===== -->
+  <g fill="#141b22" stroke="#5bc0c0" stroke-width="2.5">
+    <rect x="1365" y="160" width="250" height="140" rx="14"/>
+    <rect x="1365" y="330" width="250" height="140" rx="14"/>
+    <rect x="1365" y="500" width="250" height="140" rx="14"/>
+  </g>
+  <g text-anchor="middle" fill="#e6edf3">
+    <text x="1490" y="224" font-size="22" font-weight="700">Página web</text>
+    <text x="1490" y="254" font-size="16" fill="#8b98a5">navegador</text>
+
+    <text x="1490" y="394" font-size="22" font-weight="700">App de escritorio</text>
+    <text x="1490" y="424" font-size="16" fill="#8b98a5">Electron · AppImage</text>
+
+    <text x="1490" y="564" font-size="22" font-weight="700">App Android</text>
+    <text x="1490" y="594" font-size="16" fill="#8b98a5">Kotlin</text>
+  </g>
+
+  <!-- Broker -> clientes (MQTT en vivo) -->
+  <g fill="none" stroke="#5bc0c0" stroke-width="3" stroke-linejoin="round">
+    <path d="M1020,230 H1300 V190 H1363" marker-end="url(#fTeal)"/>
+    <path d="M1020,270 H1270 V360 H1363" marker-end="url(#fTeal)"/>
+    <path d="M1020,310 H1240 V530 H1363" marker-end="url(#fTeal)"/>
+  </g>
+  <g font-size="13" fill="#5bc0c0">
+    <text x="1034" y="222">WebSocket 9001</text>
+    <text x="1034" y="262">TCP 1883</text>
+    <text x="1034" y="302">TCP 1883</text>
+  </g>
+
+  <!-- PostgREST -> clientes (HTTP historial) -->
+  <g fill="none" stroke="#e6b450" stroke-width="3" stroke-dasharray="9 7" stroke-linejoin="round">
+    <path d="M1180,550 H1320"/>
+    <path d="M1320,610 V270"/>
+    <path d="M1320,270 H1363" marker-end="url(#fAmbar)"/>
+    <path d="M1320,440 H1363" marker-end="url(#fAmbar)"/>
+    <path d="M1320,610 H1363" marker-end="url(#fAmbar)"/>
+  </g>
+  <text x="1222" y="572" font-size="13" fill="#e6b450">HTTP 3000</text>
+
+  
+</g>
+<rect x="90" y="735" width="1000" height="170" rx="18" fill="#0f151b" stroke="#1f2a33" stroke-width="2"/>
+<text x="112" y="762" font-size="16" fill="#8b98a5">Alimentación</text>
+<path d="M1020,800 H1070 V945 H30 V210" stroke="#f04848" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1020,850 H1050 V925 H60 V244" stroke="#6b7885" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M1020,850 H1050 V925 H60 V244" stroke="#000000" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M30,210 H120" stroke="#f04848" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="30" cy="210" r="5" fill="#f04848"/>
+<path d="M60,244 H120" stroke="#6b7885" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M60,244 H120" stroke="#000000" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="60" cy="244" r="5.5" fill="#000000" stroke="#6b7885" stroke-width="2"/>
+<path d="M30,380 H120" stroke="#f04848" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="30" cy="380" r="5" fill="#f04848"/>
+<path d="M60,414 H120" stroke="#6b7885" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M60,414 H120" stroke="#000000" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="60" cy="414" r="5.5" fill="#000000" stroke="#6b7885" stroke-width="2"/>
+<path d="M30,550 H120" stroke="#f04848" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="30" cy="550" r="5" fill="#f04848"/>
+<path d="M60,584 H120" stroke="#6b7885" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M60,584 H120" stroke="#000000" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="60" cy="584" r="5.5" fill="#000000" stroke="#6b7885" stroke-width="2"/>
+<circle cx="120" cy="210" r="7" fill="#0b0f13" stroke="#f04848" stroke-width="3"/>
+<text x="136" y="215" font-size="14" font-weight="700" fill="#e6edf3">5V</text>
+<circle cx="120" cy="244" r="8" fill="none" stroke="#6b7885" stroke-width="5"/><circle cx="120" cy="244" r="7" fill="#0b0f13" stroke="#000000" stroke-width="3"/>
+<text x="136" y="249" font-size="14" font-weight="700" fill="#e6edf3">GND</text>
+<circle cx="120" cy="380" r="7" fill="#0b0f13" stroke="#f04848" stroke-width="3"/>
+<text x="136" y="385" font-size="14" font-weight="700" fill="#e6edf3">VIN</text>
+<circle cx="120" cy="414" r="8" fill="none" stroke="#6b7885" stroke-width="5"/><circle cx="120" cy="414" r="7" fill="#0b0f13" stroke="#000000" stroke-width="3"/>
+<text x="136" y="419" font-size="14" font-weight="700" fill="#e6edf3">GND</text>
+<circle cx="120" cy="550" r="7" fill="#0b0f13" stroke="#f04848" stroke-width="3"/>
+<text x="136" y="555" font-size="14" font-weight="700" fill="#e6edf3">VIN</text>
+<circle cx="120" cy="584" r="8" fill="none" stroke="#6b7885" stroke-width="5"/><circle cx="120" cy="584" r="7" fill="#0b0f13" stroke="#000000" stroke-width="3"/>
+<text x="136" y="589" font-size="14" font-weight="700" fill="#e6edf3">GND</text>
+<path d="M380,800 H470" stroke="#f04848" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M640,800 H730" stroke="#f04848" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M380,850 H730" stroke="#6b7885" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M380,850 H730" stroke="#000000" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="120" y="775" width="260" height="100" rx="14" fill="#141b22" stroke="#3a4b59" stroke-width="2.5"/>
+<text x="136" y="817" font-size="22" font-weight="700" fill="#e6edf3">Batería 7.4 V</text>
+<text x="136" y="845" font-size="16" fill="#8b98a5">25C · 3000 mAh</text>
+<rect x="470" y="775" width="170" height="50" rx="12" fill="#141b22" stroke="#3a4b59" stroke-width="2.5"/>
+<text x="555" y="807" font-size="20" font-weight="700" text-anchor="middle" fill="#e6edf3">Interruptor</text>
+<rect x="730" y="775" width="290" height="100" rx="14" fill="#141b22" stroke="#3a4b59" stroke-width="2.5"/>
+<text x="746" y="817" font-size="22" font-weight="700" fill="#e6edf3">Regulador MP1584</text>
+<text x="746" y="845" font-size="16" fill="#8b98a5">reducido a 5 V</text>
+<circle cx="380" cy="800" r="7" fill="#0b0f13" stroke="#f04848" stroke-width="3"/>
+<circle cx="380" cy="850" r="8" fill="none" stroke="#6b7885" stroke-width="5"/><circle cx="380" cy="850" r="7" fill="#0b0f13" stroke="#000000" stroke-width="3"/>
+<circle cx="470" cy="800" r="7" fill="#0b0f13" stroke="#f04848" stroke-width="3"/>
+<circle cx="640" cy="800" r="7" fill="#0b0f13" stroke="#f04848" stroke-width="3"/>
+<circle cx="730" cy="800" r="7" fill="#0b0f13" stroke="#f04848" stroke-width="3"/>
+<circle cx="730" cy="850" r="8" fill="none" stroke="#6b7885" stroke-width="5"/><circle cx="730" cy="850" r="7" fill="#0b0f13" stroke="#000000" stroke-width="3"/>
+<circle cx="1020" cy="800" r="7" fill="#0b0f13" stroke="#f04848" stroke-width="3"/>
+<circle cx="1020" cy="850" r="8" fill="none" stroke="#6b7885" stroke-width="5"/><circle cx="1020" cy="850" r="7" fill="#0b0f13" stroke="#000000" stroke-width="3"/>
+<text x="1004" y="805" font-size="14" font-weight="700" text-anchor="end" fill="#e6edf3">5V</text>
+<text x="1004" y="855" font-size="14" font-weight="700" text-anchor="end" fill="#e6edf3">GND</text>
+<path d="M40,1000 H100" stroke="#5bc0c0" stroke-width="3" fill="none" stroke-linecap="round"/><text x="112" y="1005" font-size="16" fill="#8b98a5">MQTT (datos en vivo)</text>
+<path d="M340,1000 H400" stroke="#e6b450" stroke-width="3" fill="none" stroke-linecap="round" stroke-dasharray="9 7"/><text x="412" y="1005" font-size="16" fill="#8b98a5">HTTP (historial de las gráficas)</text>
+<path d="M760,1000 H820" stroke="#8b98a5" stroke-width="3" fill="none" stroke-linecap="round"/><text x="832" y="1005" font-size="16" fill="#8b98a5">Dentro de la laptop</text>
+<path d="M1100,1000 H1160" stroke="#f04848" stroke-width="3" fill="none" stroke-linecap="round"/><text x="1172" y="1005" font-size="16" fill="#8b98a5">Alimentación (+)</text>
+<path d="M1380,1000 H1440" stroke="#6b7885" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M1380,1000 H1440" stroke="#000000" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1452" y="1005" font-size="16" fill="#8b98a5">GND</text>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTpkODVlYzc0YS04OTYwLTRmMmYtYWVkYy05YjY0YzdiNDExMWYAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaM9z03hcYJS+/zOEtrQhTWIAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDpkZTk0MGRhOC0wMGNkLTQ4MWYtODIzYy1kOGVjYTcxZDYwYTVscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNohvcN5oJm3AQx8RwIp3aoZwAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggvr6HYJpflA6Tx+BET+Sn1ovg5BytaITwJz9Ybl0DvJ6kZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaPlKEinn7FP8KO4TFipcxQcAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIGZMnevrLMFS/V/McLGbhhe1+JvHDKAPtbaI/IxCE4k1ZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GTPtZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOmQ4NWVjNzRhLTg5NjAtNGYyZi1hZWRjLTliNjRjN2I0MTExZi9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjA2OGZjZGI5LTUxYTItNGQyMi05MWQzLWIyNTMxODY2MGQ4ZnJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCC+vodgml+UDpPH4ERP5KfWi+DkHK1ohPAnP1huXQO8nqJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggOus4EFDFKx2h67pkNFI283yqXklWTQ+AFwNxfWc+cKWiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggMxPGhHJ7BZHgryXGdZDwgKotE2jLHqXPIhAMaS80b/Z0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQJWnkflzo24H0XDYA2EO26KLzzyt+tbyCNtyNMoa6AjGXrOevrhYF3dKpd6whjAs3NNNMnLlqhBHEFTAS9EGR+w=</c2pa:manifest></metadata></svg>
