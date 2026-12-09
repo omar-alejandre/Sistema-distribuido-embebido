@@ -465,7 +465,8 @@ Las tres apps (web, escritorio y Android) usan la misma lógica y muestran lo mi
 - **Estado de la conexión**: el indicador de conexión de la página dice **"WebSocket 9001"** cuando está conectada al broker.
 
 Las direcciones están al inicio de `app.js` (`BROKER_URL`, `API_URL`).
----
+![Página web](Docs/capturas/web.png)
+
 
 ### App de escritorio
 
