@@ -445,10 +445,10 @@ Antes de ejecutarlo debes tener hecho lo siguiente:
 - Los archivos `Bases_de_datos/.env` y `Bases_de_datos/postgrest.conf` creados, con la contraseña de la base de datos.
 - PostgREST en `~/herramientas/postgrest/postgrest`.
 - Permiso de ejecución en el script. Si al correrlo sale "Permission denied", ejecuta `chmod +x iniciar_servicios.sh` una vez.
+
 <p align="center">
-  <img src="Docs/Capturas/servicios.png" alt="Servicios en ejecución" width="420">
-  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-  <img src="Docs/Capturas/mosquitto-log.png" alt="Log de Mosquitto al caer las placas" width="420">
+  <img src="Docs/Capturas/servicios.png" alt="Servicios en ejecución" width="49%">
+  <img src="Docs/Capturas/mosquitto-log.png" alt="Log de Mosquitto al caer las placas" width="49%">
 </p>
 
 ## Las tres apps
