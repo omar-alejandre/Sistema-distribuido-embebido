@@ -210,7 +210,7 @@ Todos los comandos se ejecutan desde la raíz del repositorio, salvo que se indi
 git clone https://github.com/omar-alejandre/Sistema-distribuido-embebido.git
 cd Sistema-distribuido-embebido
 ```
-
+---
 ### 1. Hotspot WiFi
 
 La laptop crea la red a la que se conectan las placas y el celular. NetworkManager, en modo hotspot ("compartida"), le asigna a la laptop la IP **10.42.0.1** y reparte `10.42.0.x` a los demás.
@@ -251,6 +251,7 @@ sudo ufw status numbered
 ```
 
 Las reglas de `ufw` se conservan al reiniciar, así que solo hay que hacerlo una vez.
+---
 
 ### 2. Mosquitto
 
@@ -315,7 +316,7 @@ Comprueba:
 ```bash
 psql -h 127.0.0.1 -U sensores_app -d sensores -c '\d lecturas'
 ```
-
+---
 ### 4. `.env` para `guardar_lecturas.py`
 
 `guardar_lecturas.py` es el script que se suscribe al broker, recibe las lecturas de los sensores y las guarda en PostgreSQL. Para conectarse a la base de datos usa el usuario `sensores_app` y necesita su contraseña, que lee de un archivo llamado `.env` dentro de `Bases_de_datos/`. Un archivo `.env` es un archivo de texto con una variable por línea, en el formato `NOMBRE=valor`. En este caso solo tiene una: `DB_PASSWORD`.
@@ -337,6 +338,7 @@ psql -h 127.0.0.1 -U sensores_app -d sensores -c '\d lecturas'
 3. Guarda el archivo. El script lo busca por su nombre, así que debe llamarse exactamente `.env` (con el punto al inicio) y estar en la carpeta `Bases_de_datos/`.
 
 Si la contraseña no coincide con la del usuario en PostgreSQL, el script mostrará un error de autenticación al intentar conectarse a la base de datos.
+---
 
 ### 5. `postgrest.conf`
 
@@ -448,100 +450,103 @@ Antes de ejecutarlo debes tener hecho lo siguiente:
 ## Las tres apps
 
 Las tres apps usan la misma lógica: tarjetas de **Ambiente** y del **cluster de Presencia**, gráfica LIVE (DHT11 vs BMP180), historial (15D / 7D / 1D / 1H), estado de cada nodo, **confianza del cluster de Presencia** y bitácora de eventos. Cada nodo aparece con el nombre de su placa.
+---
 
 ### Página web
 
-- Archivos: `index.html`, `estilo.css`, `app.js` y `mqtt.min.js` (mqtt.js guardado localmente, sin CDN).
-- Se conecta a `ws://10.42.0.1:9001` (WebSocket) y pide el historial a `http://10.42.0.1:3000`.
-- Para usarla, abre `App y Mosquitto/Pagina_web/index.html` en un navegador de la laptop.
-- La pastilla de conexión dice **"WebSocket 9001"**.
+- **Archivos**: `index.html` (estructura), `estilo.css` (apariencia), `app.js` (lógica) y `mqtt.min.js` (la librería mqtt.js, guardada dentro del proyecto en lugar de descargarla de internet, para que funcione sin conexión).
+- **Cómo se conecta**: recibe los datos en vivo del broker por WebSocket (`ws://10.42.0.1:9001`) y pide el historial a la API de PostgREST (`http://10.42.0.1:3000`). Los navegadores no pueden usar el puerto MQTT normal (1883), por eso esta app usa el 9001.
+- **Cómo usarla**: con los servicios encendidos, abre `App y Mosquitto/Pagina_web/index.html` en un navegador de la laptop. No hay que instalar nada.
+- **Estado de la conexión**: el indicador de conexión de la página dice **"WebSocket 9001"** cuando está conectada al broker.
 
 Las direcciones están al inicio de `app.js` (`BROKER_URL`, `API_URL`).
+---
 
 ### App de escritorio
 
-Es una app **Electron** que muestra la misma página, pero recibe MQTT por **TCP** (`mqtt://10.42.0.1:1883`) desde el proceso principal (`main.js`) y se la pasa a la página por IPC (`preload.js`). La pastilla dice **"TCP 1883"**.
+Es la misma interfaz de la página web, empaquetada como programa de escritorio con **Electron**. La diferencia está en cómo recibe los datos:
 
-**Descargar ya compilada:** el AppImage se publica en [GitHub Releases](https://github.com/omar-alejandre/Sistema-distribuido-embebido/releases). No está en el repositorio.
+- La página web usa WebSocket (puerto 9001), porque un navegador no puede abrir conexiones MQTT normales.
+- La app de escritorio sí puede. Su proceso principal (`main.js`) se conecta al broker por **TCP** (`mqtt://10.42.0.1:1883`), el mismo puerto que usan las placas, y le entrega los datos a la interfaz por IPC, que es la comunicación interna de Electron (`preload.js` es el archivo que la hace posible).
+- El indicador de conexión de la app dice **"TCP 1883"**.
 
-```bash
-chmod +x red-de-sensores-1.0.0-x86_64.AppImage
-./red-de-sensores-1.0.0-x86_64.AppImage
-```
+#### Descargar la app ya compilada
 
-**Compilar desde el código**:
-
-```bash
-cd "App y Mosquitto/App_escritorio"
-npm install
-node node_modules/electron/install.js   # descarga ya el binario de Electron para usarlo sin internet
-```
-
-Ejecutar sin empaquetar (carga `../Pagina_web` directamente):
+El AppImage se publica en [GitHub Releases](https://github.com/omar-alejandre/Sistema-distribuido-embebido/releases). Un AppImage es un solo archivo ejecutable para Linux: no necesita instalarse. Descárgalo, dale permiso de ejecución y ábrelo:
 
 ```bash
-npm start
+chmod +x red-de-sensores-1.0.0-x86_64.AppImage # se le da permisos 
+./red-de-sensores-1.0.0-x86_64.AppImage # se abre la app
 ```
 
-Generar el AppImage:
+#### Compilarla desde el código
 
-```bash
-npm run dist
-# resultado: dist/red-de-sensores-1.0.0-x86_64.AppImage
-```
+1. Entra a la carpeta de la app e instala sus dependencias:
 
-El AppImage incluye `main.js`, `preload.js`, `package.json`, el icono, la librería `mqtt` y una copia de la página (`index.html`, `estilo.css`, `app.js`, `mqtt.min.js` y `logo.svg`). Para revisar qué se empaquetó:
+   ```bash
+   cd "App y Mosquitto/App_escritorio"
+   npm install
+   ```
 
-```bash
-./dist/red-de-sensores-1.0.0-x86_64.AppImage --appimage-extract
-npx asar list squashfs-root/resources/app.asar
-ls squashfs-root/resources/Pagina_web
-```
+2. Descarga el binario de Electron. Se hace una sola vez y requiere internet; después ya se puede usar sin conexión:
 
-Notas:
+   ```bash
+   node node_modules/electron/install.js
+   ```
 
-- Si sale un error de **FUSE** (`libfuse.so.2`), ejecútalo sin montar:
+3. Para probarla sin empaquetar (carga la página directamente desde `../Pagina_web`):
+
+   ```bash
+   npm start
+   ```
+
+4. Para generar el AppImage:
+
+   ```bash
+   npm run dist
+   ```
+
+   El resultado queda en `dist/red-de-sensores-1.0.0-x86_64.AppImage`.
+
+El AppImage incluye `main.js`, `preload.js`, `package.json`, el icono, la librería `mqtt` y una copia de la página (`index.html`, `estilo.css`, `app.js`, `mqtt.min.js` y `logo.svg`).
+
+#### Notas
+
+- **Error de FUSE** (`libfuse.so.2`): un AppImage normalmente se monta como un sistema de archivos virtual con FUSE 2 y se ejecuta desde ahí. Si tu sistema no lo tiene, el montaje falla con este error. Puedes evitarlo ejecutando el AppImage sin montarlo:
 
   ```bash
   ./red-de-sensores-1.0.0-x86_64.AppImage --appimage-extract-and-run
   ```
 
-  o instala FUSE 2 de forma permanente: `sudo pacman -S fuse2`.
-- El `clientId` MQTT es fijo (`app_escritorio`). Si abres **dos copias** a la vez, el broker las desconecta una a la otra.
+  Este comando extrae el contenido del AppImage a una carpeta temporal, abre la app desde ahí y borra esa carpeta al cerrarla. Arranca un poco más lento, pero no necesita FUSE.
 
+  o instalar FUSE 2 de forma permanente con `sudo pacman -S fuse2`.
+- **Nota**: la app se identifica ante el broker con un `clientId` fijo, y MQTT no permite dos clientes con el mismo. Si abres dos copias, el broker desconecta a la primera al conectarse la segunda.
+
+---
 ### App Android
 
 - **Proyecto:** `App y Mosquitto/App_movil/RedSensoresMovil/` (Kotlin + vistas XML, cliente MQTT HiveMQ por TCP 1883).
-- **APK listo:** `App y Mosquitto/App_movil/APK/red-de-sensores-1.0.apk` (versión 1.0, debug).
+- **APK listo:** `App y Mosquitto/App_movil/APK/red-de-sensores-1.0.apk`.
 
 **Instalar el APK:**
 
-1. Copia el APK al celular (cable USB, o `adb install red-de-sensores-1.0.apk` si tienes `adb`).
-2. Ábrelo desde el administrador de archivos. Android pedirá permitir **instalar apps de orígenes desconocidos** para esa app (el administrador de archivos o el navegador): actívalo y vuelve a abrir el APK. La ruta exacta del ajuste cambia según la marca y la versión de Android.
+1. Copia el APK al celular.
+2. Ábrelo desde el administrador de archivos. Android pedirá permitir **instalar apps de orígenes desconocidos** para esa app (el administrador de archivos o el navegador): actívalo y vuelve a abrir el APK..
 3. Requiere **Android 7.0 (API 24)** o superior.
 
 **Conectar el celular al hotspot:**
 
 - Conéctalo a `<nombre-del-hotspot>`. Android mostrará **"Sin internet"** o **"Conectado, sin internet"**: es normal, porque el hotspot no tiene salida a internet.
 - Si Android pregunta si quieres mantener la conexión, elige **mantenerla** (o desactiva el cambio automático a datos móviles), para que no se salga solo de la red.
-- La app fija sus conexiones a la red WiFi, así que funciona aunque los datos móviles estén encendidos.
 - El emulador de Android Studio **no** alcanza `10.42.0.1`: prueba siempre en un celular real conectado al hotspot.
 
-**Compilar desde Android Studio:**
+#### Generar el APK
 
-1. Abre la carpeta `App y Mosquitto/App_movil/RedSensoresMovil/` con **File → Open**.
-2. Deja que Gradle sincronice. La primera vez descarga las dependencias, así que necesita internet.
-   - Configuración: `minSdk` 24, `compileSdk`/`targetSdk` 37, Android Gradle Plugin 9.3.3.
-   - JDK: `gradle/gradle-daemon-jvm.properties` pide **Java 25** (`toolchainVersion=25`) para el daemon de Gradle. No hace falta instalarlo a mano: en la primera sincronización (con internet) Gradle descarga solo un JDK 25 (Eclipse Temurin) en `~/.gradle/jdks/`. El Java del sistema puede ser otro (en este equipo es OpenJDK 21) y Android Studio trae su propio JBR 25 para el IDE.
-3. Para instalarla directamente: conecta el celular con **depuración USB** y pulsa **Run**.
-4. Para generar el APK: **Build → Generate App Bundles or APKs → Build APK(s)**.
+1. En Android Studio, abre la carpeta `App y Mosquitto/App_movil/RedSensoresMovil/` con **File → Open** y espera a que Gradle termine de sincronizar (la primera vez necesita internet).
+2. Ve a **Build → Generate App Bundles or APKs → Build APK(s)**.
 
-Desde la terminal, en `App y Mosquitto/App_movil/RedSensoresMovil/`:
-
-```bash
-./gradlew :app:assembleDebug            # APK en app/build/outputs/apk/debug/
-./gradlew :app:testDebugUnitTest        # pruebas en la laptop (usa /usr/bin/mosquitto en el puerto 18832)
-```
+El APK ya compilado está en `App y Mosquitto/App_movil/APK/red-de-sensores-1.0.apk`.
 
 ---
 
@@ -549,14 +554,13 @@ Desde la terminal, en `App y Mosquitto/App_movil/RedSensoresMovil/`:
 
 **Sistema distribuido.** No hay un programa central que pregunte a las placas por sus datos:
 
-- **Nodos independientes:** cada placa es un nodo que lee sus propios sensores y decide cuándo publicar. Si una placa se apaga, las otras siguen funcionando.
-- **El broker como punto de intercambio:** Mosquitto solo reparte mensajes. Los nodos publican en sus topics sin saber quién los lee, y los clientes se suscriben sin saber qué placa está detrás (publicación/suscripción, desacoplado en espacio y tiempo).
+- **Nodos independientes:** cada placa es un nodo que lee sus propios sensores y decide cuándo publicar. Si una placa se apaga o falla, las otras siguen funcionando.
+- **El broker como punto de intercambio:** El broker solo reparte mensajes. Los nodos publican en sus topics sin saber quién los lee, y los clientes se suscriben sin saber qué placa está detrás.
 - **Clientes con su propio socket:** la página web (WebSocket), la app de escritorio (TCP), la app Android (TCP) y `guardar_lecturas.py` (TCP) abren **cada uno su propia conexión** al broker y reciben los mensajes en paralelo, sin depender entre sí.
 - **Detección de fallos:** cada nodo usa keepalive de 5 s y un mensaje de última voluntad (LWT) retenido. Así las apps se enteran de que un nodo se cayó sin preguntarle. Las apps también detectan la caída del broker y marcan el estado como desconocido.
-- **Estado inicial con mensajes retenidos:** status, PIR, vibración y micrófono se publican con `retain`, para que un cliente nuevo vea el último valor apenas se suscribe. Esos valores se **muestran**, pero no generan eventos en la bitácora (son viejos).
-- **Clusters lógicos en las apps:** Presencia y Ambiente se arman en los clientes. La **confianza** del cluster de Presencia (ALTA / MEDIA / NULA) depende de cuántos de sus nodos están en línea.
-
-**Historial.**
+- **Confianza de presencia:** las apps agrupan los sensores de presencia (PIR, radar, vibración y micrófono) y muestran qué tan confiable es la detección según cuántas de las dos placas que los llevan están en línea: ALTA con las dos, MEDIA con una y NULA con ninguna.
+  
+**Historial:**
 
 - Las lecturas de **medición continua** (DHT11, BMP180, LDR y radar, además de los mensajes de `status`) se guardan en **una sola base PostgreSQL centralizada**, en la laptop.
   - Todas van en una tabla `lecturas (id, ts, topic, payload jsonb)`, identificadas por su **topic**.
@@ -566,7 +570,17 @@ Desde la terminal, en `App y Mosquitto/App_movil/RedSensoresMovil/`:
 
 **Sin internet y sin dependencias remotas.** Las apps llevan todas sus librerías: `mqtt.min.js` en la página, `node_modules` dentro del AppImage y HiveMQ dentro del APK. El sistema funciona solo en la red del hotspot.
 
----
+## Compatibilidad con sistemas operativos
+
+El sistema se desarrolló y probó en **CachyOS (Linux)**. Si descargas el repositorio en **Windows** (o macOS), algunas partes no funcionarán tal cual y habrá que modificarlas:
+
+- **`iniciar_servicios.sh`**: es un script de Bash que usa `systemctl` y rutas de Linux (como `~/herramientas/postgrest/postgrest`). En Windows habría que iniciar cada servicio a mano o escribir un script equivalente.
+- **Hotspot**: Linux tiene su punto de acceso y Windows tiene su propia función de zona con cobertura inalámbrica móvil, y la IP que asigna a la laptop puede ser distinta de `10.42.0.1`. Si cambia, hay que actualizarla en los `secrets.h` de las placas y en las apps.
+- **Firewall**: las reglas están escritas para `ufw`. En Windows habría que abrir los puertos 1883, 9001 y 3000 en el Firewall de Windows.
+- **Instalación de paquetes**: el comando con `pacman` es de Arch Linux. En otros sistemas hay que instalar Mosquitto, PostgreSQL, PostgREST, Python y Node.js con su propio instalador.
+- **App de escritorio**: el AppImage es un formato solo para Linux. Para Windows habría que compilarla con otro destino de `electron-builder`.
+
+Las partes que no dependen del sistema operativo son el firmware de las placas, la página web (se abre en cualquier navegador) y la app Android (el APK).
 
 ## Nota de seguridad
 
@@ -576,77 +590,6 @@ Si se usa en una **red compartida** (escuela, oficina, WiFi público):
 
 - Configura **usuario y contraseña** en Mosquitto (`password_file` y `allow_anonymous false`) y, si es posible, TLS.
 - **No expongas** los puertos 1883, 9001 y 3000 fuera de la red local (ni en el router ni en el firewall).
-- Usa contraseñas propias para PostgreSQL y no subas `.env`, `postgrest.conf` ni `secrets.h` al repositorio (ya están en `.gitignore`).
-
----
-
-## Problemas comunes
-
-**`Address already in use` / `Error: Address in use` al arrancar Mosquitto o PostgREST**
-
-Otro proceso ya usa el puerto 1883, 9001 o 3000. Normalmente es el servicio `mosquitto` del sistema o una ejecución anterior del script que sigue viva. Revisa quién lo ocupa:
-
-```bash
-ss -ltnp | grep -E ':(1883|9001|3000)\b'
-systemctl status mosquitto
-```
-
-Si es el servicio del sistema, detenlo (y deshabilítalo para que no vuelva a arrancar):
-
-```bash
-sudo systemctl disable --now mosquitto
-```
-
-Si es una ejecución anterior de `iniciar_servicios.sh`, ciérrala con Ctrl+C en su terminal.
-
-**El celular dice "Sin internet" y se desconecta del hotspot**
-
-Es normal que diga "sin internet". Al conectarte, elige **mantener la conexión** (o desactiva en los ajustes de WiFi "cambiar a datos móviles" / "conexión inteligente"). La app ya fija su tráfico al WiFi aunque los datos móviles estén encendidos.
-
-**El AppImage no abre: `libfuse.so.2` / error de FUSE**
-
-```bash
-./red-de-sensores-1.0.0-x86_64.AppImage --appimage-extract-and-run
-```
-
-o `sudo pacman -S fuse2`.
-
-**El AppImage o `npm start` fallan con "SUID sandbox helper…"**
-
-- Con `npm start`: el sandbox de Chromium necesita permisos especiales (con sudo):
-
-  ```bash
-  sudo chown root:root node_modules/electron/dist/chrome-sandbox
-  sudo chmod 4755 node_modules/electron/dist/chrome-sandbox
-  ```
-
-- Con el AppImage en distribuciones que restringen los user namespaces (por ejemplo Ubuntu 24.04+):
-
-  ```bash
-  sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
-  ```
-
-`--no-sandbox` sirve solo para una prueba rápida.
-
-**Las placas se quedan en `Conectando a MQTT... fallo`**
-
-- Revisa que el broker esté corriendo y que la laptop tenga `10.42.0.1` (`ip -4 addr`).
-- Revisa que el firewall deje pasar el puerto 1883 en la interfaz del hotspot.
-- Revisa que el `SSID_LOCAL` / `PASS_LOCAL` de `secrets.h` sean los del hotspot.
-
-**Las apps no muestran historial (15D / 7D / 1D / 1H)**
-
-- Revisa que PostgREST esté corriendo: `curl http://10.42.0.1:3000/rpc/historial?...` (ver [Arrancar el sistema](#arrancar-el-sistema)).
-- Si PostgREST no conecta a la base, revisa la contraseña en `postgrest.conf` y que PostgreSQL esté activo.
-
-**El PIR muestra "Sin datos" o un valor viejo al encender**
-
-Es normal: el sketch espera 1 minuto antes de empezar a publicar.
-
-**Al reiniciar el broker desaparecen los valores retenidos**
-
-`mosquitto.conf` no tiene `persistence true`, así que los retenidos viven solo en memoria. Se recuperan cuando los nodos vuelven a publicar.
-
 ---
 
 ## Estructura del repositorio
@@ -682,8 +625,13 @@ Es normal: el sketch espera 1 minuto antes de empezar a publicar.
 
 Archivos que **no** se suben (`.gitignore`): `secrets.h`, `.env`, `Bases_de_datos/postgrest.conf`, `node_modules/` y `dist/`.
 
+
+## 📄 Licencia
+
+Este proyecto está bajo la licencia **MIT**. Consulta el archivo [LICENSE](LICENSE) para más detalles.
+
+Copyright © 2026 Omar Alejandre
+
 ---
 
-## Licencia
-
-[MIT](LICENSE).
+*Desarrollado con fines educativos — Proyecto de Sistemas Distribuidos 2026*
