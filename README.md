@@ -446,11 +446,16 @@ Antes de ejecutarlo debes tener hecho lo siguiente:
 - PostgREST en `~/herramientas/postgrest/postgrest`.
 - Permiso de ejecución en el script. Si al correrlo sale "Permission denied", ejecuta `chmod +x iniciar_servicios.sh` una vez.
 
----
 ## Las tres apps
 
-Las tres apps usan la misma lógica: tarjetas de **Ambiente** y del **cluster de Presencia**, gráfica LIVE (DHT11 vs BMP180), historial (15D / 7D / 1D / 1H), estado de cada nodo, **confianza del cluster de Presencia** y bitácora de eventos. Cada nodo aparece con el nombre de su placa.
----
+Las tres apps (web, escritorio y Android) usan la misma lógica y muestran lo mismo:
+
+- Tarjetas de **Ambiente** y de **Presencia**.
+- Gráfica **en vivo** que compara el DHT11 y el BMP180.
+- **Historial** de las lecturas, con rangos de 15 días, 7 días, 1 día y 1 hora.
+- **Estado de cada nodo**, con el nombre de su placa.
+- **Confianza de presencia**.
+- **Bitácora de eventos**.
 
 ### Página web
 
