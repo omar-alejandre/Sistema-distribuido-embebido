@@ -1,13 +1,13 @@
 <h3 align="center">
   <img src="Docs/logo.png" width="90" align="middle" alt="Logo">
-  &nbsp;&nbsp;Sistema distribuido embebido&nbsp;&nbsp&emsp;
+  &nbsp;&nbsp;Sistema distribuido embebido&nbsp;&nbsp;&emsp;
 </h3>
 
 
 
 ---
 
-Este proyecto se realizo para la materia **Sistemas Distribuidos**. Se usaron tres placas (UNO R4 WiFi, Nano ESP32 y ESP32-C6) estas placas leen sensores y publican sus lecturas por **MQTT** a un broker **Mosquitto** que corre en una laptop. La laptop crea un **hotspot WiFi sin internet**.
+Este proyecto se realizó para la materia **Sistemas Distribuidos**. Se usaron tres placas (UNO R4 WiFi, Nano ESP32 y ESP32-C6). Estas placas leen sensores y publican sus lecturas por **MQTT** a un broker **Mosquitto** que corre en una laptop. La laptop crea un **hotspot WiFi sin internet**.
 
 Tres aplicaciones se suscriben al broker y muestran los datos en vivo:
 
@@ -15,7 +15,7 @@ Tres aplicaciones se suscriben al broker y muestran los datos en vivo:
 - **App de escritorio** (Electron, AppImage para Linux): MQTT por TCP, puerto 1883.
 - **App Android** (Kotlin): MQTT por TCP, puerto 1883.
 
-Además, un script de Python se conecta al broker y guarda las lecturas de los sensores en una base de datos creada con **PostgreSQL**. Con esos datos se arman las gráficas del historial (15D / 7D / 1D / 1H). Para que las aplicaciones puedan consultar ese historial, se usa **PostgREST**, un programa que convierte la base de datos en una **API HTTP** (puerto 3000): las apps le piden los datos de un sensor en un rango de tiempo (15D / 7D / 1D / 1H) y con la respuesta dibujan la gráfica del historial. Ninguna app se conecta directamente a la base de datos.
+Además, un script de Python se conecta al broker y guarda las lecturas de los sensores en una base de datos creada con **PostgreSQL**. Con esos datos se arman las gráficas del historial. Para que las aplicaciones puedan consultar ese historial, se usa **PostgREST**, un programa que convierte la base de datos en una **API HTTP** (puerto 3000): las apps le piden los datos de un sensor en un rango de tiempo (15D / 7D / 1D / 1H) y con la respuesta dibujan la gráfica del historial. Ninguna app se conecta directamente a la base de datos.
 
 Todo funciona **sin internet**.
 
@@ -23,7 +23,7 @@ Todo funciona **sin internet**.
 
 ## 🏗️ Arquitectura
 
-![Arquitectura del sistema](Docs/arquitectura.svg)
+![Arquitectura del sistema](Docs/arquitectura.png)
 
 Las líneas continuas son MQTT (datos en vivo), las punteadas son HTTP (historial por PostgREST) y las rojas y negras son la alimentación: una batería de 7.4 V pasa por un interruptor y un regulador MP1584 que la baja a 5 V para las tres placas.
 
@@ -95,7 +95,7 @@ Comportamiento de los nodos:
 
 También hace falta:
 
-- Una **laptop** con tarjeta WiFi que pueda crear un hotspot. El proyecto se desarrolló y probó en Linux (Arch / CachyOS). También debería funcionar en Windows, pero requiere algunos ajustes
+- Una **laptop** con tarjeta WiFi que pueda crear un hotspot. El proyecto se desarrolló y probó en Linux (Arch / CachyOS). También debería funcionar en Windows, pero requiere algunos ajustes.
 - Cables USB para programar cada placa.
 - (Opcional) Un **celular Android 7.0 o superior** para la app móvil. Se instala con el APK incluido en `App y Mosquitto/App_movil/APK/`, y el celular debe conectarse al hotspot de la laptop.
 
@@ -161,7 +161,7 @@ Qué instala cada paquete:
 
   Para subir el firmware por USB, tu usuario debe estar en el grupo `uucp` (el que tiene acceso a `/dev/ttyACM*` en Arch). Si `id -nG` no lo muestra: `sudo usermod -aG uucp $USER` y vuelve a iniciar sesión.
 
-- **Android Studio**: instalado desde el **`.tar.gz` oficial** de <https://developer.android.com/studio>, sin paquete del sistema. Se descomprime en una carpeta (en este equipo, `~/Descargas/android-studio`) y se abre con `bin/studio`. Desde el propio Android Studio se puede crear el acceso directo del menú (Tools → Create Desktop Entry). El SDK de Android queda en `~/Android/Sdk`.
+- **Android Studio**: instalado desde el **`.tar.gz` oficial** de <https://developer.android.com/studio>, sin paquete del sistema. Se descomprime en una carpeta de tu elección y se abre con `bin/studio`. Desde el propio Android Studio se puede crear el acceso directo del menú (Tools → Create Desktop Entry). El SDK de Android queda en `~/Android/Sdk`.
 
 ### 🛠️ Arduino IDE: placas y librerías
 
@@ -276,7 +276,7 @@ Qué hace cada línea:
 
 > **Nota de seguridad:** con `allow_anonymous true`, cualquier dispositivo que llegue a esos puertos puede leer y publicar mensajes. Es aceptable aquí porque el broker solo está accesible desde el hotspot privado de la laptop (el firewall solo abre los puertos para `10.42.0.0/24`). Si se usara en una red abierta o con internet, habría que activar usuarios y contraseñas (`password_file`) y, si es posible, TLS.
 
-No hay que editar nada. `iniciar_servicios.sh` arranca Mosquitto con ese archivo. **No** habilites el servicio `mosquitto` del sistema: ocuparía el puerto 1883
+No hay que editar nada. `iniciar_servicios.sh` arranca Mosquitto con ese archivo. **No** habilites el servicio `mosquitto` del sistema: ocuparía el puerto 1883.
 <br>
 Para probarlo a mano:
 
@@ -332,7 +332,7 @@ psql -h 127.0.0.1 -U sensores_app -d sensores -c '\d lecturas'
    DB_PASSWORD=<contraseña>
    ```
 
-   Debe ser la misma contraseña que le asignaste a ese usuario al crear la base de datos en el paso anterior. Escríbela despues de `=` y sin comillas.
+   Debe ser la misma contraseña que le asignaste a ese usuario al crear la base de datos en el paso anterior. Escríbela justo después de `=` y sin comillas.
 
 3. Guarda el archivo. El script lo busca por su nombre, así que debe llamarse exactamente `.env` (con el punto al inicio) y estar en la carpeta `Bases_de_datos/`.
 
@@ -419,7 +419,7 @@ Si el broker todavía no está corriendo, la placa reintenta cada 2 s, así que 
 
 **Sketches auxiliares:**
 
-- `Codigos_Arduino/Lectura de sensores/`: lectura de cada sensor por separado y un `Codigo_integrado` por placa, sin WiFi ni MQTT. estos me ayudaron a ir probando los sensores y ir integrando los sensores en un solo codigo.
+- `Codigos_Arduino/Lectura de sensores/`: lectura de cada sensor por separado y un `Codigo_integrado` por placa, sin WiFi ni MQTT. Estos me ayudaron a ir probando los sensores y ir integrando los sensores en un solo codigo.
 - `Codigos_Arduino/Lectura de sensores y MQTT/Codigos_de_prueba/`:
   - `Escanner_wifi`: lista las redes WiFi visibles.
   - `Prueba_WiFi_IP` y `Prueba_WiFi_IP_R4`: se conectan al hotspot y muestran la IP.
@@ -546,7 +546,7 @@ El AppImage incluye `main.js`, `preload.js`, `package.json`, el icono, la librer
 **Instalar el APK:**
 
 1. Copia el APK al celular.
-2. Ábrelo desde el administrador de archivos. Android pedirá permitir **instalar apps de orígenes desconocidos** para esa app (el administrador de archivos o el navegador): actívalo y vuelve a abrir el APK..
+2. Ábrelo desde el administrador de archivos. Android pedirá permitir **instalar apps de orígenes desconocidos** para esa app (el administrador de archivos o el navegador): actívalo y vuelve a abrir el APK.
 3. Requiere **Android 7.0 (API 24)** o superior.
 
 **Conectar el celular al hotspot:**
@@ -633,7 +633,7 @@ Si se usa en una **red compartida** (escuela, oficina, WiFi público):
 ├── README.md
 ├── LICENSE                      licencia MIT
 ├── iniciar_servicios.sh         arranca PostgreSQL, Mosquitto, PostgREST y guardar_lecturas.py (Ctrl+C detiene todo)
-├── Docs/                        banner y logos del proyecto
+├── Docs/                        banner, logos, diagramas y capturas del proyecto
 ├── App y Mosquitto/
 │   ├── mosquitto.conf           broker: 1883 (MQTT) y 9001 (WebSocket), sin autenticación
 │   ├── Pagina_web/              dashboard web: index.html, estilo.css, app.js, mqtt.min.js, logo.svg
