@@ -21,13 +21,13 @@ Todo funciona **sin internet**.
 
 ---
 
-## Arquitectura
+## 🏗️ Arquitectura
 
 ![Arquitectura del sistema](Docs/arquitectura.svg)
 
 Las líneas continuas son MQTT (datos en vivo), las punteadas son HTTP (historial por PostgREST) y las rojas y negras son la alimentación: una batería de 7.4 V pasa por un interruptor y un regulador MP1584 que la baja a 5 V para las tres placas.
 
-## Conexiones
+## 🔌 Conexiones
 
 ### ESP32-C6
 ![Conexiones del ESP32-C6](Docs/conexiones-esp32c6.png)
@@ -38,7 +38,7 @@ Las líneas continuas son MQTT (datos en vivo), las punteadas son HTTP (historia
 ### Nano ESP32
 ![Conexiones de la Nano ESP32](Docs/conexiones-nano-esp32.png)
 
-## Topics MQTT
+## 📡 Topics MQTT
 
 Formato `placa/sensor`, en minúsculas. Los datos se publican en formato JSON.
 
@@ -78,9 +78,9 @@ Comportamiento de los nodos:
 
 ---
 
-## Requisitos
+## 🧰 Requisitos
 
-### Hardware
+### 🔩 Hardware
 
 - **Arduino UNO R4 WiFi**
   - PIR (sensor de movimiento)
@@ -99,7 +99,7 @@ También hace falta:
 - Cables USB para programar cada placa.
 - (Opcional) Un **celular Android 7.0 o superior** para la app móvil. Se instala con el APK incluido en `App y Mosquitto/App_movil/APK/`, y el celular debe conectarse al hotspot de la laptop.
 
-### Software (en la laptop)
+### 💻 Software (en la laptop)
 
 | Programa | Para qué |
 |---|---|
@@ -163,7 +163,7 @@ Qué instala cada paquete:
 
 - **Android Studio**: instalado desde el **`.tar.gz` oficial** de <https://developer.android.com/studio>, sin paquete del sistema. Se descomprime en una carpeta (en este equipo, `~/Descargas/android-studio`) y se abre con `bin/studio`. Desde el propio Android Studio se puede crear el acceso directo del menú (Tools → Create Desktop Entry). El SDK de Android queda en `~/Android/Sdk`.
 
-### Arduino IDE: placas y librerías
+### 🛠️ Arduino IDE: placas y librerías
 
 Antes de cargar el firmware, el Arduino IDE necesita saber cómo programar cada placa (paquetes de placas) y tener las librerías que usan los sketches.
 
@@ -202,7 +202,7 @@ Una librería es código ya hecho que los sketches usan para hablar con un senso
 | Adafruit BMP085 Unified | ESP32-C6 | leer el BMP180 (presión y temperatura) por I2C |
 | ld2410 | UNO R4 WiFi | leer los datos del radar LD2410C por UART |
 
-## Configuración inicial
+## ⚙️ Configuración inicial
 
 Todos los comandos se ejecutan desde la raíz del repositorio, salvo que se indique otra carpeta.
 
@@ -211,7 +211,7 @@ git clone https://github.com/omar-alejandre/Sistema-distribuido-embebido.git
 cd Sistema-distribuido-embebido
 ```
 ---
-### 1. Hotspot WiFi
+### 1. 📶 Hotspot WiFi
 
 La laptop crea la red a la que se conectan las placas y el celular. NetworkManager, en modo hotspot ("compartida"), le asigna a la laptop la IP **10.42.0.1** y reparte `10.42.0.x` a los demás.
 
@@ -251,9 +251,8 @@ sudo ufw status numbered
 ```
 
 Las reglas de `ufw` se conservan al reiniciar, así que solo hay que hacerlo una vez.
----
 
-### 2. Mosquitto
+### 2. 📨 Mosquitto
 
 La configuración del broker ya está en `App y Mosquitto/mosquitto.conf`:
 
@@ -286,7 +285,7 @@ cd "App y Mosquitto"
 mosquitto -c mosquitto.conf -v
 ```
 
-### 3. PostgreSQL
+### 3. 🐘 PostgreSQL
 
 Inicializa el clúster y arranca el servicio (solo la primera vez en Arch):
 
@@ -317,7 +316,7 @@ Comprueba:
 psql -h 127.0.0.1 -U sensores_app -d sensores -c '\d lecturas'
 ```
 ---
-### 4. `.env` para `guardar_lecturas.py`
+### 4. 🔑 `.env` para `guardar_lecturas.py`
 
 `guardar_lecturas.py` es el script que se suscribe al broker, recibe las lecturas de los sensores y las guarda en PostgreSQL. Para conectarse a la base de datos usa el usuario `sensores_app` y necesita su contraseña, que lee de un archivo llamado `.env` dentro de `Bases_de_datos/`. Un archivo `.env` es un archivo de texto con una variable por línea, en el formato `NOMBRE=valor`. En este caso solo tiene una: `DB_PASSWORD`.
 
@@ -338,9 +337,9 @@ psql -h 127.0.0.1 -U sensores_app -d sensores -c '\d lecturas'
 3. Guarda el archivo. El script lo busca por su nombre, así que debe llamarse exactamente `.env` (con el punto al inicio) y estar en la carpeta `Bases_de_datos/`.
 
 Si la contraseña no coincide con la del usuario en PostgreSQL, el script mostrará un error de autenticación al intentar conectarse a la base de datos.
----
 
-### 5. `postgrest.conf`
+
+### 5. 🌐 `postgrest.conf`
 
 PostgREST es el programa que convierte la base de datos en una API HTTP, y todo lo que necesita saber está en este archivo. Crea el tuyo a partir de la plantilla:
 
@@ -364,7 +363,7 @@ Qué hace cada línea:
 - **`db-anon-role`**: el rol de PostgreSQL con el que se ejecuta cada petición HTTP que llega sin credenciales, que es el caso de las tres apps. `lector_web` lo crea `api.sql` con permiso de solo lectura, así que quien consulte la API puede ver el historial pero no modificar nada.
 - **`server-port`**: el puerto HTTP en el que escucha PostgREST. Las apps consultan el historial en `http://10.42.0.1:3000`.
 ---
-### 6. `secrets.h` de cada sketch
+### 6. 🔐 `secrets.h` de cada sketch
 
 Cada sketch que se conecta al WiFi incluye un archivo `secrets.h` (`#include "secrets.h"`) con el nombre y la contraseña del hotspot y la IP del broker. Ese archivo debe estar en la misma carpeta que el sketch, o el IDE marcará error al compilar. En cada carpeta hay una plantilla llamada `secrets.example.h`.
 
@@ -398,7 +397,7 @@ Los sketches de prueba (dentro de `Codigos_de_prueba`) también traen su `secret
 
 ---
 
-## Cargar el firmware a cada placa
+## 🔧 Cargar el firmware a cada placa
 
 Los sketches finales están en `Codigos_Arduino/Lectura de sensores y MQTT/`:
 
@@ -428,7 +427,7 @@ Si el broker todavía no está corriendo, la placa reintenta cada 2 s, así que 
 
 ---
 
-## Arrancar el sistema
+## ▶️ Arrancar el sistema
 
 `iniciar_servicios.sh` enciende en una sola terminal todos los programas que necesita el sistema en la laptop. Los inicia en este orden, porque cada uno depende del anterior:
 
@@ -453,7 +452,7 @@ Antes de ejecutarlo debes tener hecho lo siguiente:
   </tr>
 </table>
 
-## Las tres apps
+## 📱 Las tres apps
 
 Las tres apps (web, escritorio y Android) usan la misma lógica y muestran lo mismo:
 
@@ -464,7 +463,7 @@ Las tres apps (web, escritorio y Android) usan la misma lógica y muestran lo mi
 - **Confianza de presencia**.
 - **Bitácora de eventos**.
 
-### Página web
+### 🌐 Página web
 
 - **Archivos**: `index.html` (estructura), `estilo.css` (apariencia), `app.js` (lógica) y `mqtt.min.js` (la librería mqtt.js, guardada dentro del proyecto en lugar de descargarla de internet, para que funcione sin conexión).
 - **Cómo se conecta**: recibe los datos en vivo del broker por WebSocket (`ws://10.42.0.1:9001`) y pide el historial a la API de PostgREST (`http://10.42.0.1:3000`). Los navegadores no pueden usar el puerto MQTT normal (1883), por eso esta app usa el 9001.
@@ -476,7 +475,7 @@ Las direcciones están al inicio de `app.js` (`BROKER_URL`, `API_URL`).
 ![Página web](Docs/Capturas/web.png)
 
 
-### App de escritorio
+### 🖥️ App de escritorio
 
 Es la misma interfaz de la página web, empaquetada como programa de escritorio con **Electron**. La diferencia está en cómo recibe los datos:
 
@@ -539,7 +538,7 @@ El AppImage incluye `main.js`, `preload.js`, `package.json`, el icono, la librer
   
 ![App de escritorio](Docs/Capturas/escritorio.png)
 
-### App Android
+### 🤖 App Android
 
 - **Proyecto:** `App y Mosquitto/App_movil/RedSensoresMovil/` (Kotlin + vistas XML, cliente MQTT HiveMQ por TCP 1883).
 - **APK listo:** `App y Mosquitto/App_movil/APK/red-de-sensores-1.0.apk`.
@@ -574,7 +573,7 @@ El APK ya compilado está en `App y Mosquitto/App_movil/APK/red-de-sensores-1.0.
 
 </div>
 
-## Sistema en funcionamiento
+## 📸 Sistema en funcionamiento
 
 Montaje real del proyecto: las tres placas con sus sensores, alimentadas por la batería a través del interruptor y el regulador, y la laptop con la página web mostrando los datos en vivo.
 
@@ -585,7 +584,7 @@ Montaje real del proyecto: las tres placas con sus sensores, alimentadas por la 
   </tr>
 </table>
 
-## Decisiones de diseño
+## 🧠 Decisiones de diseño
 
 **Sistema distribuido.** No hay un programa central que pregunte a las placas por sus datos:
 
@@ -605,7 +604,7 @@ Montaje real del proyecto: las tres placas con sus sensores, alimentadas por la 
 
 **Sin internet y sin dependencias remotas.** Las apps llevan todas sus librerías: `mqtt.min.js` en la página, `node_modules` dentro del AppImage y HiveMQ dentro del APK. El sistema funciona solo en la red del hotspot.
 
-## Compatibilidad con sistemas operativos
+## 💻 Compatibilidad con sistemas operativos
 
 El sistema se desarrolló y probó en **CachyOS (Linux)**. Si descargas el repositorio en **Windows** (o macOS), algunas partes no funcionarán tal cual y habrá que modificarlas:
 
@@ -617,7 +616,7 @@ El sistema se desarrolló y probó en **CachyOS (Linux)**. Si descargas el repos
 
 Las partes que no dependen del sistema operativo son el firmware de las placas, la página web (se abre en cualquier navegador) y la app Android (el APK).
 
-## Nota de seguridad
+## 🔒 Nota de seguridad
 
 El broker está pensado para una **red local cerrada**: el hotspot de la laptop, sin internet, con una contraseña WPA que solo tienen los integrantes del proyecto. Por eso `mosquitto.conf` usa `allow_anonymous true`, sin usuario ni contraseña ni TLS, y la API del historial tampoco pide autenticación (aunque solo permite leer).
 
@@ -627,7 +626,7 @@ Si se usa en una **red compartida** (escuela, oficina, WiFi público):
 - **No expongas** los puertos 1883, 9001 y 3000 fuera de la red local (ni en el router ni en el firewall).
 ---
 
-## Estructura del repositorio
+## 🗂️ Estructura del repositorio
 
 ```text
 .
@@ -657,9 +656,6 @@ Si se usa en una **red compartida** (escuela, oficina, WiFi público):
         ├── UnoR4WiFi_presencia_MQTT/    + secrets.example.h
         └── Codigos_de_prueba/           escáner WiFi, prueba de IP y prueba de MQTT
 ```
-
-Archivos que **no** se suben (`.gitignore`): `secrets.h`, `.env`, `Bases_de_datos/postgrest.conf`, `node_modules/` y `dist/`.
-
 
 ## 📄 Licencia
 
