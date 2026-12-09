@@ -446,10 +446,12 @@ Antes de ejecutarlo debes tener hecho lo siguiente:
 - PostgREST en `~/herramientas/postgrest/postgrest`.
 - Permiso de ejecución en el script. Si al correrlo sale "Permission denied", ejecuta `chmod +x iniciar_servicios.sh` una vez.
 
-<p align="center">
-  <img src="Docs/Capturas/servicios.png" alt="Servicios en ejecución" width="49%">
-  <img src="Docs/Capturas/mosquitto-log.png" alt="Log de Mosquitto al caer las placas" width="49%">
-</p>
+<table>
+  <tr>
+    <td width="50%"><img src="Docs/Capturas/servicios.png" alt="Servicios en ejecución" width="100%"></td>
+    <td width="50%"><img src="Docs/Capturas/mosquitto-log.png" alt="Log de Mosquitto al caer las placas" width="100%"></td>
+  </tr>
+</table>
 
 ## Las tres apps
 
@@ -561,24 +563,27 @@ El AppImage incluye `main.js`, `preload.js`, `package.json`, el icono, la librer
 
 El APK ya compilado está en `App y Mosquitto/App_movil/APK/red-de-sensores-1.0.apk`.
 
-<p align="center">
-  <img src="Docs/Capturas/android-1.jpg" width="260">
-  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-  <img src="Docs/Capturas/android-2.jpg" width="260">
-</p>
+<div align="center">
+
+<table>
+  <tr>
+    <td align="center"><img src="Docs/Capturas/android-1.jpg" alt="App Android: broker conectado y lecturas en vivo" width="260"></td>
+    <td align="center"><img src="Docs/Capturas/android-2.jpg" alt="App Android: gráfica, estado de los nodos y confianza" width="260"></td>
+  </tr>
+</table>
+
+</div>
 
 ## Sistema en funcionamiento
 
 Montaje real del proyecto: las tres placas con sus sensores, alimentadas por la batería a través del interruptor y el regulador, y la laptop con la página web mostrando los datos en vivo.
 
-<p align="center">
-  <img src="Docs/Capturas/Funcionando1.jpg" width="700">
-</p>
-
-
-<p align="center">
-  <img src="Docs/Capturas/Funcionando2.jpg" width="700">
-</p>
+<table>
+  <tr>
+    <td width="50%"><img src="Docs/Capturas/Funcionando1.jpg" alt="Montaje del sistema funcionando" width="100%"></td>
+    <td width="50%"><img src="Docs/Capturas/Funcionando2.jpg" alt="Bitácora de eventos de la app" width="100%"></td>
+  </tr>
+</table>
 
 ## Decisiones de diseño
 
