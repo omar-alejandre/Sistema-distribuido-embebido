@@ -215,27 +215,42 @@ cd Sistema-distribuido-embebido
 
 La laptop crea la red a la que se conectan las placas y el celular. NetworkManager, en modo hotspot ("compartida"), le asigna a la laptop la IP **10.42.0.1** y reparte `10.42.0.x` a los demás.
 
+
+Mientras el hotspot está encendido, esa tarjeta WiFi no puede conectarse a otra red, así que la laptop se queda sin internet. 
+
+**Firewall:** CachyOS trae `ufw` activo, y `ufw` bloquea por defecto todo lo que **entra** a la laptop. Por eso hay que abrir solo lo que el proyecto necesita, y únicamente en la interfaz del hotspot. Cambia `<tarjeta-wifi>` por el nombre de tu tarjeta (por ejemplo `wlan0`):
+
+1. **DHCP (puerto 67/UDP).** Cuando un dispositivo se conecta al hotspot, pide una IP por DHCP. Sin esta regla el firewall descarta esa petición y el dispositivo se conecta a la red pero nunca recibe IP.
+
+   ```bash
+   sudo ufw allow in on <tarjeta-wifi> to any port 67 proto udp
+   ```
+
+2. **MQTT (puerto 1883/TCP).** Permite que las placas y las apps de escritorio y Android lleguen al broker Mosquitto.
+
+   ```bash
+   sudo ufw allow in on <tarjeta-wifi> from 10.42.0.0/24 to any port 1883 proto tcp
+   ```
+
+3. **MQTT sobre WebSocket (puerto 9001/TCP).** Es lo que entiende un navegador, así que lo necesita la app web para llegar a Mosquitto.
+
+   ```bash
+   sudo ufw allow in on <tarjeta-wifi> from 10.42.0.0/24 to any port 9001 proto tcp
+   ```
+
+4. **API del historial (puerto 3000/TCP).** Permite que las apps consulten el historial a PostgREST.
+
+   ```bash
+   sudo ufw allow in on <tarjeta-wifi> from 10.42.0.0/24 to any port 3000 proto tcp
+   ```
+
+Para comprobar que las reglas quedaron:
+
 ```bash
-# averigua el nombre de tu tarjeta WiFi (por ejemplo wlan0)
-nmcli device status
-
-# crea el hotspot una sola vez (cambia los valores entre < >)
-nmcli device wifi hotspot ifname <tarjeta-wifi> con-name <nombre-del-hotspot> ssid <nombre-del-hotspot> password '<contraseña>'
-
-# las siguientes veces solo hay que encenderlo
-nmcli connection up <nombre-del-hotspot>
-
-# comprueba que la laptop tenga 10.42.0.1
-ip -4 addr show <tarjeta-wifi>
+sudo ufw status numbered
 ```
 
-> Mientras el hotspot está encendido, esa tarjeta WiFi no puede conectarse a otra red, así que la laptop se queda sin internet. Por eso las dependencias (npm, librerías de Arduino, Gradle) se instalan **antes**.
-
-**Firewall:** si usas `ufw` (CachyOS lo trae activo), permite los puertos del proyecto en la interfaz del hotspot (verificar):
-
-```bash
-sudo ufw allow in on <tarjeta-wifi> to any port 1883,9001,3000 proto tcp
-```
+Las reglas de `ufw` se conservan al reiniciar, así que solo hay que hacerlo una vez.
 
 ### 2. Mosquitto
 
@@ -251,8 +266,18 @@ protocol websockets
 allow_anonymous true
 ```
 
-No hay que editar nada. `iniciar_servicios.sh` arranca Mosquitto con ese archivo. **No** habilites el servicio `mosquitto` del sistema: ocuparía el puerto 1883 (ver [Problemas comunes](#problemas-comunes)).
+Qué hace cada línea:
 
+- **`listener 1883`**: abre un puerto en el que el broker escucha conexiones. El 1883 es el puerto estándar de MQTT.
+- **`protocol mqtt`**: indica que ese puerto habla MQTT sobre TCP, el protocolo normal. Lo usan las tres placas, la app de escritorio y la app Android. Cada `protocol` se aplica al `listener` que está justo arriba.
+- **`listener 9001`**: abre un segundo puerto, independiente del primero.
+- **`protocol websockets`**: ese segundo puerto habla MQTT dentro de WebSocket. Es necesario porque un navegador no puede abrir conexiones TCP crudas, solo HTTP y WebSocket. Por eso la app web usa el 9001 y las demás el 1883. Es el mismo broker y los mismos mensajes, con otra puerta de entrada.
+- **`allow_anonymous true`**: permite conectarse sin usuario ni contraseña. Desde la versión 2.0, Mosquitto rechaza por defecto a los clientes anónimos, así que sin esta línea ninguna placa ni app podría conectarse.
+
+> **Nota de seguridad:** con `allow_anonymous true`, cualquier dispositivo que llegue a esos puertos puede leer y publicar mensajes. Es aceptable aquí porque el broker solo está accesible desde el hotspot privado de la laptop (el firewall solo abre los puertos para `10.42.0.0/24`). Si se usara en una red abierta o con internet, habría que activar usuarios y contraseñas (`password_file`) y, si es posible, TLS.
+
+No hay que editar nada. `iniciar_servicios.sh` arranca Mosquitto con ese archivo. **No** habilites el servicio `mosquitto` del sistema: ocuparía el puerto 1883
+<br>
 Para probarlo a mano:
 
 ```bash
@@ -269,7 +294,7 @@ sudo -iu postgres initdb -D /var/lib/postgres/data
 sudo systemctl enable --now postgresql
 ```
 
-Crea el usuario de la aplicación con **tu propia contraseña** (no la guardes en el repo):
+Crea el usuario de la aplicación con **tu propia contraseña**:
 
 ```bash
 sudo -u postgres psql -c "CREATE USER sensores_app WITH PASSWORD '<contraseña>';"
@@ -293,45 +318,65 @@ psql -h 127.0.0.1 -U sensores_app -d sensores -c '\d lecturas'
 
 ### 4. `.env` para `guardar_lecturas.py`
 
-```bash
-cp Bases_de_datos/.env.example Bases_de_datos/.env
-```
+`guardar_lecturas.py` es el script que se suscribe al broker, recibe las lecturas de los sensores y las guarda en PostgreSQL. Para conectarse a la base de datos usa el usuario `sensores_app` y necesita su contraseña, que lee de un archivo llamado `.env` dentro de `Bases_de_datos/`. Un archivo `.env` es un archivo de texto con una variable por línea, en el formato `NOMBRE=valor`. En este caso solo tiene una: `DB_PASSWORD`.
 
-Edita `Bases_de_datos/.env` y pon la contraseña de `sensores_app`:
+1. Crea tu `.env` copiando la plantilla `.env.example`, que trae la variable vacía:
 
-```text
-DB_PASSWORD=<contraseña>
-```
+   ```bash
+   cp Bases_de_datos/.env.example Bases_de_datos/.env
+   ```
+
+2. Abre `Bases_de_datos/.env` con cualquier editor de texto y escribe la contraseña de `sensores_app` justo después del signo igual:
+
+   ```text
+   DB_PASSWORD=<contraseña>
+   ```
+
+   Debe ser la misma contraseña que le asignaste a ese usuario al crear la base de datos en el paso anterior. Escríbela despues de `=` y sin comillas.
+
+3. Guarda el archivo. El script lo busca por su nombre, así que debe llamarse exactamente `.env` (con el punto al inicio) y estar en la carpeta `Bases_de_datos/`.
+
+Si la contraseña no coincide con la del usuario en PostgreSQL, el script mostrará un error de autenticación al intentar conectarse a la base de datos.
 
 ### 5. `postgrest.conf`
+
+PostgREST es el programa que convierte la base de datos en una API HTTP, y todo lo que necesita saber está en este archivo. Crea el tuyo a partir de la plantilla:
 
 ```bash
 cp Bases_de_datos/postgrest.conf.example Bases_de_datos/postgrest.conf
 ```
 
-Edita `Bases_de_datos/postgrest.conf` y cambia `<contrasena>` en `db-uri`. El resto ya coincide con `schema.sql` y `api.sql`:
+Edita `Bases_de_datos/postgrest.conf` y cambia `<contrasena>` por la contraseña de `sensores_app`. El resto ya coincide con `schema.sql` y `api.sql`:
 
-| Clave | Valor | Por qué |
-|---|---|---|
-| `db-uri` | `postgres://sensores_app:<contrasena>@127.0.0.1:5432/sensores` | PostgREST se conecta como `sensores_app` |
-| `db-schemas` | `public` | ahí están `lecturas` e `historial()` |
-| `db-anon-role` | `lector_web` | rol de solo lectura que crea `api.sql` |
-| `server-port` | `3000` | las apps usan `http://10.42.0.1:3000` |
-
-`.env` y `postgrest.conf` están en `.gitignore`.
-
-### 6. `secrets.h` de cada sketch
-
-Cada sketch que se conecta al WiFi lee sus credenciales de un `secrets.h` en su propia carpeta. Junto a cada uno hay un `secrets.example.h`:
-
-```bash
-cd "Codigos_Arduino/Lectura de sensores y MQTT"
-for d in ESP32C6_ambiente_MQTT NanoESP32_presencia_MQTT UnoR4WiFi_presencia_MQTT; do
-  cp "$d/secrets.example.h" "$d/secrets.h"
-done
+```text
+db-uri = "postgres://sensores_app:<contrasena>@127.0.0.1:5432/sensores"
+db-schemas = "public"
+db-anon-role = "lector_web"
+server-port = 3000
 ```
 
-Las tres son macros de texto (`#define` con el valor entre comillas). Edita cada `secrets.h` y cambia el nombre y la contraseña por los de tu hotspot:
+Qué hace cada línea:
+
+- **`db-uri`**: la dirección de conexión a PostgreSQL. Se lee de izquierda a derecha: `sensores_app` es el usuario, `<contrasena>` su contraseña, `127.0.0.1` indica que la base de datos está en la misma laptop, `5432` es el puerto estándar de PostgreSQL y `sensores` es el nombre de la base de datos.
+- **`db-schemas`**: el esquema de la base de datos que PostgREST expone como API. `public` es donde están la tabla `lecturas` y la función `historial()`, así que solo se publica lo que hay ahí.
+- **`db-anon-role`**: el rol de PostgreSQL con el que se ejecuta cada petición HTTP que llega sin credenciales, que es el caso de las tres apps. `lector_web` lo crea `api.sql` con permiso de solo lectura, así que quien consulte la API puede ver el historial pero no modificar nada.
+- **`server-port`**: el puerto HTTP en el que escucha PostgREST. Las apps consultan el historial en `http://10.42.0.1:3000`.
+---
+### 6. `secrets.h` de cada sketch
+
+Cada sketch que se conecta al WiFi incluye un archivo `secrets.h` (`#include "secrets.h"`) con el nombre y la contraseña del hotspot y la IP del broker. Ese archivo debe estar en la misma carpeta que el sketch, o el IDE marcará error al compilar. En cada carpeta hay una plantilla llamada `secrets.example.h`.
+
+**Cómo crearlo, en cada una de estas tres carpetas** (dentro de `Codigos_Arduino/Lectura de sensores y MQTT`):
+
+- `ESP32C6_ambiente_MQTT`
+- `NanoESP32_presencia_MQTT`
+- `UnoR4WiFi_presencia_MQTT`
+
+1. Haz una copia de `secrets.example.h` en esa misma carpeta.
+2. Renombra la copia a `secrets.h`. El nombre debe ser exactamente ese.
+3. Abre `secrets.h` y cambia el nombre y la contraseña por los de tu hotspot.
+
+Los tres valores son macros de texto: un `#define` con el valor entre comillas.
 
 ```cpp
 #define SSID_LOCAL "nombre-de-tu-red"
@@ -339,13 +384,15 @@ Las tres son macros de texto (`#define` con el valor entre comillas). Edita cada
 #define SERVIDOR_IP "10.42.0.1"   // IP del broker (la laptop): no cambia
 ```
 
-Los sketches de prueba también traen su `secrets.example.h`, con solo las macros que usa cada uno:
+- `SSID_LOCAL`: el nombre del hotspot de la laptop.
+- `PASS_LOCAL`: la contraseña del hotspot.
+- `SERVIDOR_IP`: la IP de la laptop, donde corre Mosquitto. Es la que le asigna el hotspot, así que no se modifica.
 
-- `Codigos_de_prueba/Prueba_de_MQTT`: `SSID_LOCAL`, `PASS_LOCAL` y `SERVIDOR_IP`.
-- `Codigos_de_prueba/Prueba_WiFi_IP`: `SSID_LOCAL` y `PASS_LOCAL`.
-- `Codigos_de_prueba/Prueba_WiFi_IP_R4`: `WIFI_SSID` y `WIFI_PASS`.
+Los sketches de prueba (dentro de `Codigos_de_prueba`) también traen su `secrets.example.h`, que se prepara igual. Cada uno usa solo las macros que necesita:
 
-`secrets.h` está en `.gitignore`.
+- `Prueba_de_MQTT`: `SSID_LOCAL`, `PASS_LOCAL` y `SERVIDOR_IP`.
+- `Prueba_WiFi_IP`: `SSID_LOCAL` y `PASS_LOCAL`.
+- `Prueba_WiFi_IP_R4`: `WIFI_SSID` y `WIFI_PASS` (aquí las macros se llaman distinto).
 
 ---
 
@@ -355,7 +402,7 @@ Los sketches finales están en `Codigos_Arduino/Lectura de sensores y MQTT/`:
 
 | Sketch | Placa en el Arduino IDE | Client ID MQTT |
 |---|---|---|
-| `ESP32C6_ambiente_MQTT/ESP32C6_ambiente_MQTT.ino` | **ESP32C6 Dev Module** (paquete de Espressif) (verificar) | `esp32c6` |
+| `ESP32C6_ambiente_MQTT/ESP32C6_ambiente_MQTT.ino` | **ESP32C6 Dev Module**| `esp32c6` |
 | `NanoESP32_presencia_MQTT/NanoESP32_presencia_MQTT.ino` | **Arduino Nano ESP32** | `nanoesp32` |
 | `UnoR4WiFi_presencia_MQTT/UnoR4WiFi_presencia_MQTT.ino` | **Arduino UNO R4 WiFi** | `unor4wifi` |
 
@@ -371,7 +418,7 @@ Si el broker todavía no está corriendo, la placa reintenta cada 2 s, así que 
 
 **Sketches auxiliares:**
 
-- `Codigos_Arduino/Lectura de sensores/`: lectura de cada sensor por separado y un `Codigo_integrado` por placa, sin WiFi ni MQTT. Sirven para revisar el cableado.
+- `Codigos_Arduino/Lectura de sensores/`: lectura de cada sensor por separado y un `Codigo_integrado` por placa, sin WiFi ni MQTT. estos me ayudaron a ir probando los sensores y ir integrando los sensores en un solo codigo.
 - `Codigos_Arduino/Lectura de sensores y MQTT/Codigos_de_prueba/`:
   - `Escanner_wifi`: lista las redes WiFi visibles.
   - `Prueba_WiFi_IP` y `Prueba_WiFi_IP_R4`: se conectan al hotspot y muestran la IP.
@@ -381,69 +428,37 @@ Si el broker todavía no está corriendo, la placa reintenta cada 2 s, así que 
 
 ## Arrancar el sistema
 
-`iniciar_servicios.sh` arranca, en este orden:
+`iniciar_servicios.sh` enciende en una sola terminal todos los programas que necesita el sistema en la laptop. Los inicia en este orden, porque cada uno depende del anterior:
 
-1. PostgreSQL (`systemctl start postgresql` si no está activo; **pide sudo**).
-2. Mosquitto con `App y Mosquitto/mosquitto.conf` (modo `-v`, se ven las conexiones).
-3. PostgREST con `Bases_de_datos/postgrest.conf`.
-4. `guardar_lecturas.py` (lee `Bases_de_datos/.env`).
+1. **PostgreSQL**: la base de datos. Si no está activa, el script la inicia con `systemctl start postgresql`, y por eso **pide tu contraseña de sudo**. Debe ir primero, porque PostgREST y `guardar_lecturas.py` se conectan a ella.
+2. **Mosquitto**: el broker MQTT, con la configuración de `App y Mosquitto/mosquitto.conf`. Se inicia en modo `-v` (detallado), así que en la terminal ves cada conexión y cada mensaje: sirve para comprobar que las placas y las apps se conectan.
+3. **PostgREST**: la API HTTP del historial, con la configuración de `Bases_de_datos/postgrest.conf`. Escucha en el puerto 3000.
+4. **`guardar_lecturas.py`**: se suscribe al broker y guarda las lecturas de los sensores en PostgreSQL. Lee la contraseña de la base de datos de `Bases_de_datos/.env`.
 
-Con **Ctrl+C** detiene todo lo que lanzó.
+Con **Ctrl+C** se detiene todo lo que el script lanzó.
 
-### Orden recomendado para encender todo
+Antes de ejecutarlo debes tener hecho lo siguiente:
 
-1. **Hotspot**:
-
-   ```bash
-   nmcli connection up <nombre-del-hotspot>
-   ```
-
-   El script trae esta línea comentada (`# nmcli connection up ...`). Si quieres que la ejecute él, descoméntala y pon el nombre de tu conexión.
-
-2. **Servicios** (deja esta terminal abierta):
-
-   ```bash
-   ./iniciar_servicios.sh
-   ```
-
-3. **Placas**: enciéndelas (USB o fuente). Cada una se conecta al hotspot, después al broker, y publica `"online"`.
-   - El PIR empieza a publicar 1 minuto después de encender la UNO R4.
-
-4. **Apps**: abre la página web, la app de escritorio o la app Android (ver abajo).
-
-Prueba rápida sin placas, desde otra terminal:
-
-```bash
-mosquitto_sub -h 10.42.0.1 -t '#' -v
-mosquitto_pub -h 10.42.0.1 -t esp32c6/dht11 -m '{"temp":24.3,"hum":51}'
-mosquitto_pub -h 10.42.0.1 -t unor4wifi/radar -m '{"presencia":true,"pin":true,"tipo":"movimiento","distancia":120,"energia":65}'
-mosquitto_pub -h 10.42.0.1 -t nanoesp32/lm393 -r -m '{"ruido":true}'
-```
-
-Los mensajes con `-r` quedan **retenidos** y reemplazan el valor retenido de la placa.
-
-Para comprobar la API del historial:
-
-```bash
-curl 'http://10.42.0.1:3000/rpc/historial?p_topic=esp32c6/dht11&p_campo=temp&p_desde=2026-01-01T00:00:00Z&p_paso=1%20hour'
-```
+- El hotspot activo.
+- Los archivos `Bases_de_datos/.env` y `Bases_de_datos/postgrest.conf` creados, con la contraseña de la base de datos.
+- PostgREST en `~/herramientas/postgrest/postgrest`.
+- Permiso de ejecución en el script. Si al correrlo sale "Permission denied", ejecuta `chmod +x iniciar_servicios.sh` una vez.
 
 ---
-
 ## Las tres apps
 
 Las tres apps usan la misma lógica: tarjetas de **Ambiente** y del **cluster de Presencia**, gráfica LIVE (DHT11 vs BMP180), historial (15D / 7D / 1D / 1H), estado de cada nodo, **confianza del cluster de Presencia** y bitácora de eventos. Cada nodo aparece con el nombre de su placa.
 
-### Página web (`App y Mosquitto/Pagina_web/`)
+### Página web
 
 - Archivos: `index.html`, `estilo.css`, `app.js` y `mqtt.min.js` (mqtt.js guardado localmente, sin CDN).
 - Se conecta a `ws://10.42.0.1:9001` (WebSocket) y pide el historial a `http://10.42.0.1:3000`.
-- Para usarla, abre `App y Mosquitto/Pagina_web/index.html` en un navegador de la laptop (o de cualquier equipo conectado al hotspot que tenga una copia de la carpeta).
+- Para usarla, abre `App y Mosquitto/Pagina_web/index.html` en un navegador de la laptop.
 - La pastilla de conexión dice **"WebSocket 9001"**.
 
 Las direcciones están al inicio de `app.js` (`BROKER_URL`, `API_URL`).
 
-### App de escritorio (`App y Mosquitto/App_escritorio/`)
+### App de escritorio
 
 Es una app **Electron** que muestra la misma página, pero recibe MQTT por **TCP** (`mqtt://10.42.0.1:1883`) desde el proceso principal (`main.js`) y se la pasa a la página por IPC (`preload.js`). La pastilla dice **"TCP 1883"**.
 
@@ -454,7 +469,7 @@ chmod +x red-de-sensores-1.0.0-x86_64.AppImage
 ./red-de-sensores-1.0.0-x86_64.AppImage
 ```
 
-**Compilar desde el código** (con internet, una sola vez):
+**Compilar desde el código**:
 
 ```bash
 cd "App y Mosquitto/App_escritorio"
@@ -494,7 +509,7 @@ Notas:
   o instala FUSE 2 de forma permanente: `sudo pacman -S fuse2`.
 - El `clientId` MQTT es fijo (`app_escritorio`). Si abres **dos copias** a la vez, el broker las desconecta una a la otra.
 
-### App Android (`App y Mosquitto/App_movil/`)
+### App Android
 
 - **Proyecto:** `App y Mosquitto/App_movil/RedSensoresMovil/` (Kotlin + vistas XML, cliente MQTT HiveMQ por TCP 1883).
 - **APK listo:** `App y Mosquitto/App_movil/APK/red-de-sensores-1.0.apk` (versión 1.0, debug).
