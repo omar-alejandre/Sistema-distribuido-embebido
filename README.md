@@ -23,7 +23,7 @@ Todo funciona **sin internet**.
 
 ## 🏗️ Arquitectura
 
-![Arquitectura del sistema](Docs/arquitectura.png)
+![Arquitectura del sistema](Docs/arquitectura.svg)
 
 Las líneas continuas son MQTT (datos en vivo), las punteadas son HTTP (historial por PostgREST) y las rojas y negras son la alimentación: una batería de 7.4 V pasa por un interruptor y un regulador MP1584 que la baja a 5 V para las tres placas.
 
