@@ -445,6 +445,11 @@ Antes de ejecutarlo debes tener hecho lo siguiente:
 - Los archivos `Bases_de_datos/.env` y `Bases_de_datos/postgrest.conf` creados, con la contraseña de la base de datos.
 - PostgREST en `~/herramientas/postgrest/postgrest`.
 - Permiso de ejecución en el script. Si al correrlo sale "Permission denied", ejecuta `chmod +x iniciar_servicios.sh` una vez.
+<p align="center">
+  <img src="Docs/Capturas/servicios.png" alt="Servicios en ejecución" width="420">
+  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+  <img src="Docs/Capturas/mosquitto-log.png" alt="Log de Mosquitto al caer las placas" width="420">
+</p>
 
 ## Las tres apps
 
@@ -465,7 +470,8 @@ Las tres apps (web, escritorio y Android) usan la misma lógica y muestran lo mi
 - **Estado de la conexión**: el indicador de conexión de la página dice **"WebSocket 9001"** cuando está conectada al broker.
 
 Las direcciones están al inicio de `app.js` (`BROKER_URL`, `API_URL`).
-![Página web](Docs/capturas/web.png)
+
+![Página web](Docs/Capturas/web.png)
 
 
 ### App de escritorio
@@ -528,8 +534,9 @@ El AppImage incluye `main.js`, `preload.js`, `package.json`, el icono, la librer
 
   o instalar FUSE 2 de forma permanente con `sudo pacman -S fuse2`.
 - **Nota**: la app se identifica ante el broker con un `clientId` fijo, y MQTT no permite dos clientes con el mismo. Si abres dos copias, el broker desconecta a la primera al conectarse la segunda.
+  
+![App de escritorio](Docs/Capturas/escritorio.png)
 
----
 ### App Android
 
 - **Proyecto:** `App y Mosquitto/App_movil/RedSensoresMovil/` (Kotlin + vistas XML, cliente MQTT HiveMQ por TCP 1883).
@@ -554,7 +561,24 @@ El AppImage incluye `main.js`, `preload.js`, `package.json`, el icono, la librer
 
 El APK ya compilado está en `App y Mosquitto/App_movil/APK/red-de-sensores-1.0.apk`.
 
----
+<p align="center">
+  <img src="Docs/Capturas/android-1.jpg" width="260">
+  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+  <img src="Docs/Capturas/android-2.jpg" width="260">
+</p>
+
+## Sistema en funcionamiento
+
+Montaje real del proyecto: las tres placas con sus sensores, alimentadas por la batería a través del interruptor y el regulador, y la laptop con la página web mostrando los datos en vivo.
+
+<p align="center">
+  <img src="Docs/Capturas/Funcionando1.jpg" width="700">
+</p>
+
+
+<p align="center">
+  <img src="Docs/Capturas/Funcionando2.jpg" width="700">
+</p>
 
 ## Decisiones de diseño
 
