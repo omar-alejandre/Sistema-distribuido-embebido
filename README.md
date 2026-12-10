@@ -135,7 +135,8 @@ También hace falta:
 - Cables USB para programar cada placa.
 - (Opcional) Un **celular Android 7.0 o superior** para la app móvil. Se instala con el APK incluido en `App y Mosquitto/App_movil/APK/`, y el celular debe conectarse al hotspot de la laptop.
 
-### 💻 Software (en la laptop)
+<details>
+<summary><b>💻 Software (en la laptop)</b></summary>
 
 | Programa | Para qué |
 |---|---|
@@ -199,7 +200,10 @@ Qué instala cada paquete:
 
 - **Android Studio**: instalado desde el **`.tar.gz` oficial** de <https://developer.android.com/studio>, sin paquete del sistema. Se descomprime en una carpeta de tu elección y se abre con `bin/studio`. Desde el propio Android Studio se puede crear el acceso directo del menú (Tools → Create Desktop Entry). El SDK de Android queda en `~/Android/Sdk`.
 
-### 🛠️ Arduino IDE: placas y librerías
+</details>
+
+<details>
+<summary><b>🛠️ Arduino IDE: placas y librerías</b></summary>
 
 Antes de cargar el firmware, el Arduino IDE necesita saber cómo programar cada placa (paquetes de placas) y tener las librerías que usan los sketches.
 
@@ -238,6 +242,8 @@ Una librería es código ya hecho que los sketches usan para hablar con un senso
 | Adafruit BMP085 Unified | ESP32-C6 | leer el BMP180 (presión y temperatura) por I2C |
 | ld2410 | UNO R4 WiFi | leer los datos del radar LD2410C por UART |
 
+</details>
+
 <a id="configuracion"></a>
 ## ⚙️ Configuración inicial
 
@@ -247,8 +253,9 @@ Todos los comandos se ejecutan desde la raíz del repositorio, salvo que se indi
 git clone https://github.com/omar-alejandre/Sistema-distribuido-embebido.git
 cd Sistema-distribuido-embebido
 ```
----
-### 1. 📶 Hotspot WiFi
+
+<details>
+<summary><b>1. 📶 Hotspot WiFi</b></summary>
 
 La laptop crea la red a la que se conectan las placas y el celular. NetworkManager, en modo hotspot ("compartida"), le asigna a la laptop la IP **10.42.0.1** y reparte `10.42.0.x` a los demás.
 
@@ -289,7 +296,10 @@ sudo ufw status numbered
 
 Las reglas de `ufw` se conservan al reiniciar, así que solo hay que hacerlo una vez.
 
-### 2. 📨 Mosquitto
+</details>
+
+<details>
+<summary><b>2. 📨 Mosquitto</b></summary>
 
 La configuración del broker ya está en `App y Mosquitto/mosquitto.conf`:
 
@@ -322,7 +332,10 @@ cd "App y Mosquitto"
 mosquitto -c mosquitto.conf -v
 ```
 
-### 3. 🐘 PostgreSQL
+</details>
+
+<details>
+<summary><b>3. 🐘 PostgreSQL</b></summary>
 
 Inicializa el clúster y arranca el servicio (solo la primera vez en Arch):
 
@@ -352,8 +365,11 @@ Comprueba:
 ```bash
 psql -h 127.0.0.1 -U sensores_app -d sensores -c '\d lecturas'
 ```
----
-### 4. 🔑 `.env` para `guardar_lecturas.py`
+
+</details>
+
+<details>
+<summary><b>4. 🔑 <code>.env</code> para <code>guardar_lecturas.py</code></b></summary>
 
 `guardar_lecturas.py` es el script que se suscribe al broker, recibe las lecturas de los sensores y las guarda en PostgreSQL. Para conectarse a la base de datos usa el usuario `sensores_app` y necesita su contraseña, que lee de un archivo llamado `.env` dentro de `Bases_de_datos/`. Un archivo `.env` es un archivo de texto con una variable por línea, en el formato `NOMBRE=valor`. En este caso solo tiene una: `DB_PASSWORD`.
 
@@ -376,7 +392,10 @@ psql -h 127.0.0.1 -U sensores_app -d sensores -c '\d lecturas'
 Si la contraseña no coincide con la del usuario en PostgreSQL, el script mostrará un error de autenticación al intentar conectarse a la base de datos.
 
 
-### 5. 🌐 `postgrest.conf`
+</details>
+
+<details>
+<summary><b>5. 🌐 <code>postgrest.conf</code></b></summary>
 
 PostgREST es el programa que convierte la base de datos en una API HTTP, y todo lo que necesita saber está en este archivo. Crea el tuyo a partir de la plantilla:
 
@@ -399,8 +418,11 @@ Qué hace cada línea:
 - **`db-schemas`**: el esquema de la base de datos que PostgREST expone como API. `public` es donde están la tabla `lecturas` y la función `historial()`, así que solo se publica lo que hay ahí.
 - **`db-anon-role`**: el rol de PostgreSQL con el que se ejecuta cada petición HTTP que llega sin credenciales, que es el caso de las tres apps. `lector_web` lo crea `api.sql` con permiso de solo lectura, así que quien consulte la API puede ver el historial pero no modificar nada.
 - **`server-port`**: el puerto HTTP en el que escucha PostgREST. Las apps consultan el historial en `http://10.42.0.1:3000`.
----
-### 6. 🔐 `secrets.h` de cada sketch
+
+</details>
+
+<details>
+<summary><b>6. 🔐 <code>secrets.h</code> de cada sketch</b></summary>
 
 Cada sketch que se conecta al WiFi incluye un archivo `secrets.h` (`#include "secrets.h"`) con el nombre y la contraseña del hotspot y la IP del broker. Ese archivo debe estar en la misma carpeta que el sketch, o el IDE marcará error al compilar. En cada carpeta hay una plantilla llamada `secrets.example.h`.
 
@@ -431,6 +453,8 @@ Los sketches de prueba (dentro de `Codigos_de_prueba`) también traen su `secret
 - `Prueba_de_MQTT`: `SSID_LOCAL`, `PASS_LOCAL` y `SERVIDOR_IP`.
 - `Prueba_WiFi_IP`: `SSID_LOCAL` y `PASS_LOCAL`.
 - `Prueba_WiFi_IP_R4`: `WIFI_SSID` y `WIFI_PASS` (aquí las macros se llaman distinto).
+
+</details>
 
 ---
 
@@ -532,7 +556,8 @@ chmod +x red-de-sensores-1.0.0-x86_64.AppImage # se le da permisos
 ./red-de-sensores-1.0.0-x86_64.AppImage # se abre la app
 ```
 
-#### Compilarla desde el código
+<details>
+<summary><b>Compilarla desde el código</b></summary>
 
 1. Entra a la carpeta de la app e instala sus dependencias:
 
@@ -563,7 +588,10 @@ chmod +x red-de-sensores-1.0.0-x86_64.AppImage # se le da permisos
 
 El AppImage incluye `main.js`, `preload.js`, `package.json`, el icono, la librería `mqtt` y una copia de la página (`index.html`, `estilo.css`, `app.js`, `mqtt.min.js` y `logo.svg`).
 
-#### Notas
+</details>
+
+<details>
+<summary><b>Notas</b></summary>
 
 - **Error de FUSE** (`libfuse.so.2`): un AppImage normalmente se monta como un sistema de archivos virtual con FUSE 2 y se ejecuta desde ahí. Si tu sistema no lo tiene, el montaje falla con este error. Puedes evitarlo ejecutando el AppImage sin montarlo:
 
@@ -575,7 +603,9 @@ El AppImage incluye `main.js`, `preload.js`, `package.json`, el icono, la librer
 
   o instalar FUSE 2 de forma permanente con `sudo pacman -S fuse2`.
 - **Nota**: la app se identifica ante el broker con un `clientId` fijo, y MQTT no permite dos clientes con el mismo. Si abres dos copias, el broker desconecta a la primera al conectarse la segunda.
-  
+
+</details>
+
 ![App de escritorio](Docs/Capturas/escritorio.png)
 
 ### 🤖 App Android
@@ -595,12 +625,15 @@ El AppImage incluye `main.js`, `preload.js`, `package.json`, el icono, la librer
 - Si Android pregunta si quieres mantener la conexión, elige **mantenerla** (o desactiva el cambio automático a datos móviles), para que no se salga solo de la red.
 - El emulador de Android Studio **no** alcanza `10.42.0.1`: prueba siempre en un celular real conectado al hotspot.
 
-#### Generar el APK
+<details>
+<summary><b>Generar el APK</b></summary>
 
 1. En Android Studio, abre la carpeta `App y Mosquitto/App_movil/RedSensoresMovil/` con **File → Open** y espera a que Gradle termine de sincronizar (la primera vez necesita internet).
 2. Ve a **Build → Generate App Bundles or APKs → Build APK(s)**.
 
 El APK ya compilado está en `App y Mosquitto/App_movil/APK/red-de-sensores-1.0.apk`.
+
+</details>
 
 <div align="center">
 
@@ -668,6 +701,7 @@ Si se usa en una **red compartida** (escuela, oficina, WiFi público):
 
 - Configura **usuario y contraseña** en Mosquitto (`password_file` y `allow_anonymous false`) y, si es posible, TLS.
 - **No expongas** los puertos 1883, 9001 y 3000 fuera de la red local (ni en el router ni en el firewall).
+
 ---
 
 <a id="estructura"></a>
