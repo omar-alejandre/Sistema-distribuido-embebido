@@ -3,7 +3,40 @@
   &nbsp;&nbsp;Sistema distribuido embebido&nbsp;&nbsp;&emsp;
 </h3>
 
+<p align="center">
+  <img src="https://img.shields.io/badge/MQTT-660066?style=flat-square&logo=mqtt&logoColor=white" alt="MQTT">
+  <img src="https://img.shields.io/badge/Mosquitto-3C5280?style=flat-square&logo=eclipsemosquitto&logoColor=white" alt="Mosquitto">
+  <img src="https://img.shields.io/badge/PostgreSQL-4169E1?style=flat-square&logo=postgresql&logoColor=white" alt="PostgreSQL">
+  <img src="https://img.shields.io/badge/PostgREST-336791?style=flat-square" alt="PostgREST">
+  <img src="https://img.shields.io/badge/ESP32-E7352C?style=flat-square&logo=espressif&logoColor=white" alt="ESP32">
+  <img src="https://img.shields.io/badge/Arduino-00878F?style=flat-square&logo=arduino&logoColor=white" alt="Arduino">
+  <br>
+  <img src="https://img.shields.io/badge/Electron-47848F?style=flat-square&logo=electron&logoColor=white" alt="Electron">
+  <img src="https://img.shields.io/badge/Kotlin-7F52FF?style=flat-square&logo=kotlin&logoColor=white" alt="Kotlin">
+  <img src="https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python">
+  <img src="https://img.shields.io/badge/Linux-CachyOS-1793D1?style=flat-square&logo=archlinux&logoColor=white" alt="Linux CachyOS">
+  <img src="https://img.shields.io/badge/Licencia-MIT-yellow?style=flat-square" alt="Licencia MIT">
+</p>
 
+<details open>
+<summary><b>📑 Índice</b></summary>
+
+1. <a href="#arquitectura"><img src="https://img.shields.io/badge/Arquitectura-0f766e?style=flat-square" alt="Arquitectura"></a>
+2. <a href="#conexiones"><img src="https://img.shields.io/badge/Conexiones-0f766e?style=flat-square" alt="Conexiones"></a>
+3. <a href="#topics-mqtt"><img src="https://img.shields.io/badge/Topics%20MQTT-0f766e?style=flat-square" alt="Topics MQTT"></a>
+4. <a href="#requisitos"><img src="https://img.shields.io/badge/Requisitos-0f766e?style=flat-square" alt="Requisitos"></a>
+5. <a href="#configuracion"><img src="https://img.shields.io/badge/Configuraci%C3%B3n%20inicial-0f766e?style=flat-square" alt="Configuración inicial"></a>
+6. <a href="#firmware"><img src="https://img.shields.io/badge/Cargar%20el%20firmware-0f766e?style=flat-square" alt="Cargar el firmware"></a>
+7. <a href="#arrancar"><img src="https://img.shields.io/badge/Arrancar%20el%20sistema-0f766e?style=flat-square" alt="Arrancar el sistema"></a>
+8. <a href="#apps"><img src="https://img.shields.io/badge/Las%20tres%20apps-0f766e?style=flat-square" alt="Las tres apps"></a>
+9. <a href="#funcionamiento"><img src="https://img.shields.io/badge/Sistema%20en%20funcionamiento-0f766e?style=flat-square" alt="Sistema en funcionamiento"></a>
+10. <a href="#decisiones"><img src="https://img.shields.io/badge/Decisiones%20de%20dise%C3%B1o-0f766e?style=flat-square" alt="Decisiones de diseño"></a>
+11. <a href="#compatibilidad"><img src="https://img.shields.io/badge/Compatibilidad-0f766e?style=flat-square" alt="Compatibilidad"></a>
+12. <a href="#seguridad"><img src="https://img.shields.io/badge/Nota%20de%20seguridad-0f766e?style=flat-square" alt="Nota de seguridad"></a>
+13. <a href="#estructura"><img src="https://img.shields.io/badge/Estructura-0f766e?style=flat-square" alt="Estructura"></a>
+14. <a href="#licencia"><img src="https://img.shields.io/badge/Licencia-0f766e?style=flat-square" alt="Licencia"></a>
+
+</details>
 
 ---
 
@@ -20,13 +53,14 @@ Además, un script de Python se conecta al broker y guarda las lecturas de los s
 Todo funciona **sin internet**.
 
 ---
-
+<a id="arquitectura"></a>
 ## 🏗️ Arquitectura
 
 ![Arquitectura del sistema](Docs/arquitectura.svg)
 
 Las líneas continuas son MQTT (datos en vivo), las punteadas son HTTP (historial por PostgREST) y las rojas y negras son la alimentación: una batería de 7.4 V pasa por un interruptor y un regulador MP1584 que la baja a 5 V para las tres placas.
 
+<a id="conexiones"></a>
 ## 🔌 Conexiones
 
 ### ESP32-C6
@@ -38,6 +72,7 @@ Las líneas continuas son MQTT (datos en vivo), las punteadas son HTTP (historia
 ### Nano ESP32
 ![Conexiones de la Nano ESP32](Docs/conexiones-nano-esp32.png)
 
+<a id="topics-mqtt"></a>
 ## 📡 Topics MQTT
 
 Formato `placa/sensor`, en minúsculas. Los datos se publican en formato JSON.
@@ -78,6 +113,7 @@ Comportamiento de los nodos:
 
 ---
 
+<a id="requisitos"></a>
 ## 🧰 Requisitos
 
 ### 🔩 Hardware
@@ -202,6 +238,7 @@ Una librería es código ya hecho que los sketches usan para hablar con un senso
 | Adafruit BMP085 Unified | ESP32-C6 | leer el BMP180 (presión y temperatura) por I2C |
 | ld2410 | UNO R4 WiFi | leer los datos del radar LD2410C por UART |
 
+<a id="configuracion"></a>
 ## ⚙️ Configuración inicial
 
 Todos los comandos se ejecutan desde la raíz del repositorio, salvo que se indique otra carpeta.
@@ -397,6 +434,7 @@ Los sketches de prueba (dentro de `Codigos_de_prueba`) también traen su `secret
 
 ---
 
+<a id="firmware"></a>
 ## 🔧 Cargar el firmware a cada placa
 
 Los sketches finales están en `Codigos_Arduino/Lectura de sensores y MQTT/`:
@@ -427,6 +465,7 @@ Si el broker todavía no está corriendo, la placa reintenta cada 2 s, así que 
 
 ---
 
+<a id="arrancar"></a>
 ## ▶️ Arrancar el sistema
 
 `iniciar_servicios.sh` enciende en una sola terminal todos los programas que necesita el sistema en la laptop. Los inicia en este orden, porque cada uno depende del anterior:
@@ -452,6 +491,7 @@ Antes de ejecutarlo debes tener hecho lo siguiente:
   </tr>
 </table>
 
+<a id="apps"></a>
 ## 📱 Las tres apps
 
 Las tres apps (web, escritorio y Android) usan la misma lógica y muestran lo mismo:
@@ -573,6 +613,7 @@ El APK ya compilado está en `App y Mosquitto/App_movil/APK/red-de-sensores-1.0.
 
 </div>
 
+<a id="funcionamiento"></a>
 ## 📸 Sistema en funcionamiento
 
 Montaje real del proyecto: las tres placas con sus sensores, alimentadas por la batería a través del interruptor y el regulador, y la laptop con la página web mostrando los datos en vivo.
@@ -584,6 +625,7 @@ Montaje real del proyecto: las tres placas con sus sensores, alimentadas por la 
   </tr>
 </table>
 
+<a id="decisiones"></a>
 ## 🧠 Decisiones de diseño
 
 **Sistema distribuido.** No hay un programa central que pregunte a las placas por sus datos:
@@ -604,6 +646,7 @@ Montaje real del proyecto: las tres placas con sus sensores, alimentadas por la 
 
 **Sin internet y sin dependencias remotas.** Las apps llevan todas sus librerías: `mqtt.min.js` en la página, `node_modules` dentro del AppImage y HiveMQ dentro del APK. El sistema funciona solo en la red del hotspot.
 
+<a id="compatibilidad"></a>
 ## 💻 Compatibilidad con sistemas operativos
 
 El sistema se desarrolló y probó en **CachyOS (Linux)**. Si descargas el repositorio en **Windows** (o macOS), algunas partes no funcionarán tal cual y habrá que modificarlas:
@@ -616,6 +659,7 @@ El sistema se desarrolló y probó en **CachyOS (Linux)**. Si descargas el repos
 
 Las partes que no dependen del sistema operativo son el firmware de las placas, la página web (se abre en cualquier navegador) y la app Android (el APK).
 
+<a id="seguridad"></a>
 ## 🔒 Nota de seguridad
 
 El broker está pensado para una **red local cerrada**: el hotspot de la laptop, sin internet, con una contraseña WPA que solo tienen los integrantes del proyecto. Por eso `mosquitto.conf` usa `allow_anonymous true`, sin usuario ni contraseña ni TLS, y la API del historial tampoco pide autenticación (aunque solo permite leer).
@@ -626,6 +670,7 @@ Si se usa en una **red compartida** (escuela, oficina, WiFi público):
 - **No expongas** los puertos 1883, 9001 y 3000 fuera de la red local (ni en el router ni en el firewall).
 ---
 
+<a id="estructura"></a>
 ## 🗂️ Estructura del repositorio
 
 ```text
@@ -656,6 +701,8 @@ Si se usa en una **red compartida** (escuela, oficina, WiFi público):
         ├── UnoR4WiFi_presencia_MQTT/    + secrets.example.h
         └── Codigos_de_prueba/           escáner WiFi, prueba de IP y prueba de MQTT
 ```
+
+<a id="licencia"></a>
 
 ## 📄 Licencia
 
