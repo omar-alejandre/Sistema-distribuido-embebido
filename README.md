@@ -18,6 +18,7 @@
   <img src="https://img.shields.io/badge/Licencia-MIT-yellow?style=flat-square" alt="Licencia MIT">
 </p>
 
+---
 <details open>
 <summary><b>📑 Índice</b></summary>
 
@@ -39,7 +40,6 @@
 </details>
 
 ---
-
 Este proyecto se realizó para la materia **Sistemas Distribuidos**. Se usaron tres placas (UNO R4 WiFi, Nano ESP32 y ESP32-C6). Estas placas leen sensores y publican sus lecturas por **MQTT** a un broker **Mosquitto** que corre en una laptop. La laptop crea un **hotspot WiFi sin internet**.
 
 Tres aplicaciones se suscriben al broker y muestran los datos en vivo:
